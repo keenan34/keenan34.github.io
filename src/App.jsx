@@ -55,9 +55,9 @@ export default function App() {
       <FilmOverlay paused={paused} night={night} />
       <LabelLayer hidden={!!open} onOpen={setOpen} />
       <Hud
-        night={night}
         paused={paused}
         onTogglePause={() => setPaused((p) => !p)}
+        onOpen={setOpen}
         section={panel && panel.side}
         onBack={() => setOpen(null)}
       />

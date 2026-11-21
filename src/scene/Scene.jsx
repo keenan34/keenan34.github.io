@@ -60,7 +60,7 @@ export default function Scene({ view, onOpen, onClose, paused }) {
       // Match Retina phone displays so fine geometry isn't enlarged from a low-res buffer.
       dpr={[1, maxDpr]}
       frameloop={paused ? "demand" : "always"}
-      gl={{ antialias: !mobile, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       aria-label="An interactive Chicago riverfront. Click the glowing landmarks to explore."
     >
       <CameraRig view={view} />
