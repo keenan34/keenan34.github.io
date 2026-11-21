@@ -11,7 +11,7 @@ const { ACTION } = CameraControlsImpl;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const VIEWS = {
-  overview: { target: [0.55, 4.32, 2.4], dir: [9, 11, 23], zoomK: 1, shift: [-0.16, 0], phoneShift: [0, 0.025] },
+  overview: { target: [0.55, 4.32, 2.4], dir: [9, 11, 23], zoomK: 1, shift: [0, 0], phoneShift: [0, 0] },
   // The 'L' train and Wellington station, seen low and side-on; drawer opens on the left.
   projects: { target: [-2.6, 4.6, trackZ(-2.6)], dir: [0.35, 0.45, 1], zoomK: 2.2, shift: [-0.2, 0], phoneShift: [0, 0.22] },
   // The Bean, the Divvy dock and the flag; drawer opens on the right.
@@ -35,7 +35,7 @@ export default function CameraRig({ view }) {
     const mobile = matchMedia("(pointer: coarse)").matches || size.width < 640;
     if (!mobile) return;
     const fullDpr = Math.max(1, Math.min(window.devicePixelRatio || 1, maxDpr));
-    const moving = () => setDpr(Math.min(fullDpr, 1.25));
+    const moving = () => setDpr(Math.min(fullDpr, 2));
     const settled = () => setDpr(fullDpr);
     controls.addEventListener("transitionstart", moving);
     controls.addEventListener("controlstart", moving);
