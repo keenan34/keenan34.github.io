@@ -199,10 +199,11 @@ function AddForm({ onAdded }) {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
   // Best effort: fill title and company from the posting. Silent on failure.
-  const autofill = async () => {
+  // Runs on paste and again on blur, so a typed URL also gets a try.
+  const autofill = async (url) => {
     try {
-      new URL(form.url);
-      const { data } = await supabase.functions.invoke("fetch-meta", { body: { url: form.url } });
+      new URL(url);
+      const { data } = await supabase.functions.invoke("fetch-meta", { body: { url } });
       if (!data) return;
       setForm((f) => ({ ...f, title: f.title || data.title || "", company: f.company || data.company || "" }));
     } catch { /* manual entry */ }
@@ -223,7 +224,8 @@ function AddForm({ onAdded }) {
   return (
     <form key={formKey} onSubmit={submit} className="grid gap-3 rounded-xl border border-white/15 bg-sign p-4 sm:grid-cols-2 lg:grid-cols-3">
       <input className={`${input} sm:col-span-2 lg:col-span-3`} type="url" placeholder="Job URL *" required maxLength={2000}
-        value={form.url} onChange={set("url")} onBlur={autofill} />
+        value={form.url} onChange={set("url")} onBlur={() => autofill(form.url)}
+        onPaste={(e) => autofill(e.clipboardData.getData("text").trim())} />
       <CompanyField value={form.company} onChange={(v) => setForm((f) => ({ ...f, company: v }))} />
       <input className={input} placeholder="Job title *" required maxLength={200} value={form.title} onChange={set("title")} />
       <input className={input} placeholder="Job ID / Req ID" maxLength={100} value={form.job_id} onChange={set("job_id")} />
