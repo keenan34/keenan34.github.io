@@ -4,3 +4,4 @@ assets/flight/chicago/
 assets/clips/raw/
 node_modules/
 dist/
+.env
