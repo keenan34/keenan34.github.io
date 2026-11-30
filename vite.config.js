@@ -9,7 +9,13 @@ import tailwindcss from "@tailwindcss/vite";
 function shareSlugPath(slug) {
   return {
     name: "share-slug-path",
-    apply: "build",
+    // In dev, serve r/index.html at /r/<slug>/ like the built site does.
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (/^\/r\/[A-Za-z0-9]+\/?(\?.*)?$/.test(req.url)) req.url = "/r/index.html";
+        next();
+      });
+    },
     closeBundle() {
       const from = resolve("dist/r/index.html");
       if (!existsSync(from)) return;
