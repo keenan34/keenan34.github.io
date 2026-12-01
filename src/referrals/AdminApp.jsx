@@ -4,10 +4,8 @@ import { supabase } from "../lib/supabase.js";
 
 const COMPANIES = ["IBM", "CDW", "KPMG", "Hollister", "Hexaware", "Cognizant", "Infosys", "TCS", "Wipro"];
 const STATUSES = ["Not sent", "Sent to uncle", "Referred", "Applied", "Interviewing", "Offer", "Rejected", "Closed"];
-const PRIORITIES = ["High", "Medium", "Low"];
-const RANK = { High: 0, Medium: 1, Low: 2 };
 const LIMITS = { url: 2000, company: 100, title: 200, job_id: 100, location: 150, contact: 300, notes: 5000 };
-const EMPTY = { url: "", company: "", title: "", job_id: "", location: "", contact: "", priority: "Medium", notes: "", show_shared: true };
+const EMPTY = { url: "", company: "", title: "", job_id: "", location: "", contact: "", notes: "", show_shared: true };
 
 const input = "w-full rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm text-ink";
 const fmt = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -118,7 +116,7 @@ function Tracker() {
   const visible = useMemo(
     () => jobs
       .filter((j) => (!filter.company || j.company === filter.company) && (!filter.status || j.status === filter.status))
-      .sort((a, b) => RANK[a.priority] - RANK[b.priority] || new Date(b.created_at) - new Date(a.created_at)),
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)),
     [jobs, filter],
   );
   const companies = [...new Set(jobs.map((j) => j.company))].sort();
@@ -178,7 +176,7 @@ function Tracker() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="text-mist">
-            <tr>{["Priority", "Role", "Contact", "Status", "Shared", "Added", "Status changed", ""].map((h) => <th key={h} className="p-2 font-medium">{h}</th>)}</tr>
+            <tr>{["Role", "Contact", "Status", "Shared", "Added", "Status changed", ""].map((h) => <th key={h} className="p-2 font-medium">{h}</th>)}</tr>
           </thead>
           <tbody>
             {visible.map((job) => <Row key={job.id} job={job} onUpdate={update} onDelete={remove} />)}
@@ -244,9 +242,6 @@ function AddForm({ onAdded }) {
       <input className={input} placeholder="Job ID / Req ID" maxLength={100} value={form.job_id} onChange={set("job_id")} />
       <input className={input} placeholder="Location" maxLength={150} value={form.location} onChange={set("location")} />
       <input className={input} placeholder="Referral contact" maxLength={300} value={form.contact} onChange={set("contact")} />
-      <select className={input} value={form.priority} onChange={set("priority")}>
-        {PRIORITIES.map((p) => <option key={p} value={p}>Priority: {p}</option>)}
-      </select>
       <textarea className={`${input} sm:col-span-2 lg:col-span-3`} rows={2} placeholder="Private notes (never shown on the shared page)"
         maxLength={5000} value={form.notes} onChange={set("notes")} />
       <label className="flex items-center gap-2 text-sm">
@@ -282,7 +277,7 @@ function Row({ job, onUpdate, onDelete }) {
   if (edit) {
     return (
       <tr className="border-t border-white/10 align-top">
-        <td colSpan={8} className="p-2">
+        <td colSpan={7} className="p-2">
           <div className="grid gap-2 sm:grid-cols-3">
             <input className={`${input} sm:col-span-3`} value={edit.url} onChange={set("url")} maxLength={2000} />
             <CompanyField value={edit.company} onChange={(v) => setEdit((f) => ({ ...f, company: v }))} />
@@ -290,9 +285,6 @@ function Row({ job, onUpdate, onDelete }) {
             <input className={input} value={edit.job_id ?? ""} onChange={set("job_id")} maxLength={100} placeholder="Job ID" />
             <input className={input} value={edit.location ?? ""} onChange={set("location")} maxLength={150} placeholder="Location" />
             <input className={input} value={edit.contact ?? ""} onChange={set("contact")} maxLength={300} placeholder="Referral contact" />
-            <select className={input} value={edit.priority} onChange={set("priority")}>
-              {PRIORITIES.map((p) => <option key={p} value={p}>Priority: {p}</option>)}
-            </select>
             <textarea className={`${input} sm:col-span-3`} rows={2} value={edit.notes ?? ""} onChange={set("notes")} maxLength={5000} placeholder="Private notes" />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={edit.show_shared} onChange={set("show_shared")} /> Show on shared page
@@ -310,7 +302,6 @@ function Row({ job, onUpdate, onDelete }) {
 
   return (
     <tr className="border-t border-white/10 align-top">
-      <td className="p-2">{job.priority}</td>
       <td className="p-2">
         <a href={job.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline-offset-2 hover:underline">{job.title}</a>
         <div className="text-mist">{[job.company, job.location, job.job_id].filter(Boolean).join(" · ")}</div>
