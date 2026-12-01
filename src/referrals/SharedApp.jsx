@@ -29,8 +29,8 @@ export default function SharedApp() {
   return (
     <div className="ref">
       <header className="ref-board">
-        <div className="mx-auto max-w-xl px-4 pb-7 pt-7">
-          <h1 className="ref-title">{person.name}: Roles I'd appreciate a referral for</h1>
+        <div className="mx-auto max-w-xl px-4 pb-7 pt-7 lg:max-w-6xl lg:px-8 lg:pb-12 lg:pt-14">
+          <h1 className="ref-title ref-hero">{person.name}: Roles I'd appreciate a referral for</h1>
           {jobs?.length > 0 && (
             <p className="ref-muted mt-3">
               {name && `Hi ${name}. `}
@@ -41,8 +41,9 @@ export default function SharedApp() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-4 pb-16">
-        <div className="grid gap-3 py-6">
+      {/* Phones: one column. Desktop: contact links in a sticky column beside the roles. */}
+      <main className="mx-auto max-w-xl px-4 pb-16 lg:grid lg:max-w-6xl lg:grid-cols-[280px_1fr] lg:gap-14 lg:px-8">
+        <aside className="grid gap-3 self-start py-6 lg:sticky lg:top-0 lg:py-10">
           <a href="/Keenan-Jajeh-Resume.pdf" download className="ref-btn ref-btn--solid">
             <Download size={20} aria-hidden /> Download my resume
           </a>
@@ -51,7 +52,9 @@ export default function SharedApp() {
             <a href={links.linkedin} target="_blank" rel="noopener noreferrer" className="ref-btn"><UserRound size={19} aria-hidden /> LinkedIn</a>
           </div>
           <p className="ref-muted ref-small text-center">{links.email}</p>
-        </div>
+        </aside>
+
+        <div className="lg:py-10">
 
         {error && <Notice title="This link isn't working">Ask Keenan to send you a new one.</Notice>}
         {!error && jobs === null && <p className="ref-muted py-10 text-center">Loading roles...</p>}
@@ -66,11 +69,12 @@ export default function SharedApp() {
         )}
 
         {Object.entries(groups).map(([company, list]) => (
-          <section key={company} className="mt-8 grid gap-3" aria-label={company}>
-            <h2 className="ref-h2">{company}</h2>
+          <section key={company} className="mt-8 grid gap-3 lg:grid-cols-2 lg:gap-4" aria-label={company}>
+            <h2 className="ref-h2 lg:col-span-2">{company}</h2>
             {list.map((job) => <JobCard key={job.id} job={job} onChange={(patch) => patchJob(job.id, patch)} />)}
           </section>
         ))}
+        </div>
       </main>
     </div>
   );

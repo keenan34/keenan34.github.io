@@ -24,6 +24,7 @@
 
 /* Type scale: 30 / 21 / 17 / 15. */
 .ref-title { font-size: 30px; font-weight: 800; line-height: 1.1; }
+@media (min-width: 1024px) { .ref-hero { font-size: 46px; max-width: 22ch; } }
 .ref-h2 { font-size: 21px; font-weight: 700; line-height: 1.25; }
 .ref-small { font-size: 15px; }
 .ref-muted { color: var(--muted); }
