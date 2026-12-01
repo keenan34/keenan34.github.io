@@ -70,7 +70,7 @@ function SignIn() {
   const submit = async (e) => {
     e.preventDefault();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setError("Sign in failed.");
+    if (error) setError(`Sign in failed: ${error.message}`);
   };
   return (
     <form onSubmit={submit} className="mx-auto grid max-w-sm gap-3">
