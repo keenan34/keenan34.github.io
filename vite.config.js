@@ -1,15 +1,16 @@
-import { existsSync, mkdirSync, renameSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// The referral page only exists at /r/<SHARE_SLUG>/. The slug is a build-time env var
-// (not VITE_ prefixed, so it never lands in a bundle). Rotate it by changing it here and in Supabase.
+// The referral page lives at /r/ and reads each person's code from the link (/r/#<code>).
+// SHARE_SLUG optionally keeps Masood uncle's original /r/<code>/ link working too. It is
+// not VITE_ prefixed, so it never lands in a bundle.
 function shareSlugPath(slug) {
   return {
     name: "share-slug-path",
-    // In dev, serve r/index.html at /r/<slug>/ like the built site does.
+    // In dev, serve r/index.html at /r/<code>/ like the built site does.
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
         if (/^\/r\/[A-Za-z0-9]+\/?(\?.*)?$/.test(req.url)) req.url = "/r/index.html";
@@ -19,9 +20,9 @@ function shareSlugPath(slug) {
     closeBundle() {
       const from = resolve("dist/r/index.html");
       if (!existsSync(from)) return;
-      if (!/^[A-Za-z0-9]{16,64}$/.test(slug ?? "")) throw new Error("Set SHARE_SLUG (16+ letters and digits) to build the referral page.");
+      if (!/^[A-Za-z0-9]{16,64}$/.test(slug ?? "")) return;
       mkdirSync(resolve("dist/r", slug), { recursive: true });
-      renameSync(from, resolve("dist/r", slug, "index.html"));
+      copyFileSync(from, resolve("dist/r", slug, "index.html"));
     },
   };
 }

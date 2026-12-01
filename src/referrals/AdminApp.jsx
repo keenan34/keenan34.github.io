@@ -4,10 +4,8 @@ import { supabase } from "../lib/supabase.js";
 
 const COMPANIES = ["IBM", "CDW", "KPMG", "Hollister", "Hexaware", "Cognizant", "Infosys", "TCS", "Wipro"];
 const STATUSES = ["Not sent", "Sent to uncle", "Referred", "Applied", "Interviewing", "Offer", "Rejected", "Closed"];
-const LIMITS = { url: 2000, company: 100, title: 200, job_id: 100, location: 150, contact: 300, referred_by: 100, notes: 5000 };
-const EMPTY = { url: "", company: "", title: "", job_id: "", location: "", contact: "", referred_by: "", notes: "", show_shared: true };
-// "self" means the person with the share link made the referral themselves.
-const referrer = (by) => (by === "self" ? "Masood uncle" : by);
+const LIMITS = { url: 2000, company: 100, title: 200, job_id: 100, location: 150, contact: 300, notes: 5000 };
+const EMPTY = { url: "", company: "", title: "", job_id: "", location: "", contact: "", notes: "", show_shared: true };
 
 const input = "w-full rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm text-ink";
 const fmt = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -24,7 +22,7 @@ function clean(job) {
     return { error: "Enter a valid http(s) job URL." };
   }
   if (!out.company || !out.title) return { error: "Company and job title are required." };
-  for (const k of ["job_id", "location", "contact", "referred_by", "notes"]) out[k] ||= null;
+  for (const k of ["job_id", "location", "contact", "notes"]) out[k] ||= null;
   return { job: out };
 }
 
@@ -43,7 +41,7 @@ function companyFromUrl(raw) {
   const slug = /myworkdayjobs\.com$/.test(host) ? host.split(".")[0]
     : /(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com)$/.test(host) ? u.pathname.split("/").filter(Boolean)[0]
     : host.split(".").filter((p) => !HOST_NOISE.has(p)).slice(-1)[0];
-  return (slug ?? "").replace(/[-_]+/g, " ").replace(/\w/g, (c) => c.toUpperCase()).slice(0, 100);
+  return (slug ?? "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 100);
 }
 
 export default function AdminApp() {
@@ -84,28 +82,26 @@ function SignIn() {
 }
 
 function Tracker() {
+  const [tab, setTab] = useState("jobs");
   const [jobs, setJobs] = useState([]);
-  const [slug, setSlug] = useState("");
+  const [people, setPeople] = useState([]);
+  const [assignments, setAssignments] = useState([]);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState({ company: "", status: "" });
-  const [copied, setCopied] = useState(false);
 
-  const load = async () => {
-    const { data, error } = await supabase.from("jobs").select("*");
-    if (error) setError(error.message);
-    else setJobs(data);
-  };
   useEffect(() => {
-    load();
-    supabase.from("settings").select("share_slug").maybeSingle().then(({ data }) => setSlug(data?.share_slug ?? ""));
+    Promise.all([
+      supabase.from("jobs").select("*"),
+      supabase.from("people").select("*").order("created_at"),
+      supabase.from("assignments").select("*"),
+    ]).then(([j, p, a]) => {
+      const failed = [j, p, a].find((r) => r.error);
+      if (failed) return setError(failed.error.message);
+      setJobs(j.data);
+      setPeople(p.data);
+      setAssignments(a.data);
+    });
   }, []);
-
-  const shareUrl = slug ? `${location.origin}/r/${slug}/` : "";
-  const copyShare = async () => {
-    await navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
 
   const counts = {
     Total: jobs.length,
@@ -123,6 +119,14 @@ function Tracker() {
   );
   const companies = [...new Set(jobs.map((j) => j.company))].sort();
 
+  // "Masood uncle" or "Masood uncle via Ali", for each person who referred a job.
+  const referralsFor = (jobId) => assignments
+    .filter((a) => a.job === jobId && a.referred_at)
+    .map((a) => {
+      const name = people.find((p) => p.id === a.person)?.name ?? "Someone";
+      return a.referred_by && a.referred_by !== "self" ? `${name} via ${a.referred_by}` : name;
+    });
+
   const update = async (id, patch) => {
     const { data, error } = await supabase.from("jobs").update(patch).eq("id", id).select().single();
     if (error) return setError(error.message), false;
@@ -132,61 +136,209 @@ function Tracker() {
   const remove = async (job) => {
     if (!confirm(`Delete ${job.title} at ${job.company}?`)) return;
     const { error } = await supabase.from("jobs").delete().eq("id", job.id);
-    if (error) setError(error.message);
-    else setJobs((all) => all.filter((j) => j.id !== job.id));
+    if (error) return setError(error.message);
+    setJobs((all) => all.filter((j) => j.id !== job.id));
+    setAssignments((all) => all.filter((a) => a.job !== job.id));
   };
+
+  const tabButton = (key, label) => (
+    <button onClick={() => setTab(key)}
+      className={`rounded-md px-4 py-2 text-sm font-semibold ${tab === key ? "bg-sign-ink text-sign" : "border border-white/20"}`}>
+      {label}
+    </button>
+  );
 
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">Referral Tracker</h1>
-        <div className="flex gap-2">
-          {shareUrl && (
-            <button onClick={copyShare} className="flex items-center gap-2 rounded-md border border-white/20 px-3 py-2 text-sm">
-              <Link size={16} /> {copied ? "Copied" : "Copy share link"}
-            </button>
-          )}
-          <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-2 rounded-md border border-white/20 px-3 py-2 text-sm">
-            <LogOut size={16} /> Sign out
-          </button>
+        <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-2 rounded-md border border-white/20 px-3 py-2 text-sm">
+          <LogOut size={16} /> Sign out
+        </button>
+      </div>
+
+      <div className="mb-6 flex gap-2">
+        {tabButton("jobs", "Jobs")}
+        {tabButton("people", `People (${people.length})`)}
+      </div>
+      {error && <p className="my-3 text-sm text-line-orange">{error}</p>}
+
+      {tab === "people" ? (
+        <People jobs={jobs} people={people} setPeople={setPeople}
+          assignments={assignments} setAssignments={setAssignments} setError={setError} />
+      ) : (
+        <>
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {Object.entries(counts).map(([label, n]) => (
+              <div key={label} className="rounded-lg bg-sign p-3">
+                <div className="text-2xl font-bold">{n}</div>
+                <div className="text-xs text-mist">{label}</div>
+              </div>
+            ))}
+          </div>
+
+          <AddForm onAdded={(job) => setJobs((all) => [job, ...all])} />
+
+          <div className="my-4 flex flex-wrap gap-3">
+            <select className={`${input} w-auto`} value={filter.company} onChange={(e) => setFilter({ ...filter, company: e.target.value })}>
+              <option value="">All companies</option>
+              {companies.map((c) => <option key={c}>{c}</option>)}
+            </select>
+            <select className={`${input} w-auto`} value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}>
+              <option value="">All statuses</option>
+              {STATUSES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left text-sm">
+              <thead className="text-mist">
+                <tr>{["Role", "Contact", "Referred by", "Status", "Shared", "Added", "Status changed", ""].map((h) => <th key={h} className="p-2 font-medium">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {visible.map((job) => (
+                  <Row key={job.id} job={job} referrals={referralsFor(job.id)} onUpdate={update} onDelete={remove} />
+                ))}
+              </tbody>
+            </table>
+            {visible.length === 0 && <p className="p-4 text-mist">No jobs yet.</p>}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+// 16 random letters and digits for a person's link.
+function newSlug() {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => chars[b % chars.length]).join("");
+}
+
+function People({ jobs, people, setPeople, assignments, setAssignments, setError }) {
+  const [name, setName] = useState("");
+
+  const add = async (e) => {
+    e.preventDefault();
+    const clean = name.trim().slice(0, 100);
+    if (!clean) return;
+    const { data, error } = await supabase.from("people").insert({ name: clean, slug: newSlug() }).select().single();
+    if (error) return setError(error.message);
+    setPeople((all) => [...all, data]);
+    setName("");
+  };
+
+  return (
+    <>
+      <form onSubmit={add} className="mb-6 flex flex-wrap gap-3 rounded-xl border border-white/15 bg-sign p-4">
+        <input className={`${input} min-w-0 flex-1`} placeholder="Person's name, e.g. Ali at Infosys" maxLength={100}
+          value={name} onChange={(e) => setName(e.target.value)} required />
+        <button className="min-h-11 rounded-md bg-sign-ink px-4 font-semibold text-sign">Add person</button>
+      </form>
+      {people.length === 0 && <p className="text-mist">No people yet. Add someone to get a link for them.</p>}
+      <div className="grid gap-4">
+        {people.map((person) => (
+          <Person key={person.id} person={person} jobs={jobs} setError={setError}
+            assignments={assignments.filter((a) => a.person === person.id)}
+            onChange={(p) => setPeople((all) => all.map((x) => (x.id === p.id ? p : x)))}
+            onDelete={() => {
+              setPeople((all) => all.filter((x) => x.id !== person.id));
+              setAssignments((all) => all.filter((a) => a.person !== person.id));
+            }}
+            onAssign={(job, on, row) => setAssignments((all) => on
+              ? [...all, row]
+              : all.filter((a) => !(a.person === person.id && a.job === job)))} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Person({ person, jobs, assignments, setError, onChange, onDelete, onAssign }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const link = `${location.origin}/r/#${person.slug}`;
+  const referred = assignments.filter((a) => a.referred_at).length;
+
+  const save = async (patch) => {
+    const { data, error } = await supabase.from("people").update(patch).eq("id", person.id).select().single();
+    if (error) setError(error.message);
+    else onChange(data);
+  };
+  const copy = async () => {
+    await navigator.clipboard.writeText(link);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  const rename = () => {
+    const name = prompt("Name", person.name)?.trim().slice(0, 100);
+    if (name) save({ name });
+  };
+  const rotate = () => {
+    if (confirm(`Make a new link for ${person.name}? Their current link will stop working.`)) save({ slug: newSlug() });
+  };
+  const remove = async () => {
+    if (!confirm(`Remove ${person.name}? Their link stops working and their referral records are deleted.`)) return;
+    const { error } = await supabase.from("people").delete().eq("id", person.id);
+    if (error) setError(error.message);
+    else onDelete();
+  };
+  const toggle = async (job, on) => {
+    const a = assignments.find((x) => x.job === job.id);
+    if (!on && a?.referred_at && !confirm(`${person.name} marked ${job.title} as referred. Remove it from their list anyway?`)) return;
+    const { data, error } = on
+      ? await supabase.from("assignments").insert({ person: person.id, job: job.id }).select().single()
+      : await supabase.from("assignments").delete().eq("person", person.id).eq("job", job.id);
+    if (error) setError(error.message);
+    else onAssign(job.id, on, data);
+  };
+
+  const list = [...jobs].sort((a, b) => a.company.localeCompare(b.company) || a.title.localeCompare(b.title));
+
+  return (
+    <section className="rounded-xl border border-white/15 bg-sign p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">{person.name}{!person.active && <span className="ml-2 text-sm text-mist">(link off)</span>}</h2>
+          <p className="text-sm text-mist">{assignments.length} jobs shared, {referred} referred</p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-sm">
+          <button onClick={copy} className="flex items-center gap-1 rounded-md border border-white/20 px-3 py-2"><Link size={16} /> {copied ? "Copied" : "Copy link"}</button>
+          <button onClick={() => setOpen(!open)} className="rounded-md border border-white/20 px-3 py-2">{open ? "Done" : "Choose jobs"}</button>
+          <button onClick={rename} aria-label="Rename" className="rounded-md border border-white/20 px-3 py-2"><Pencil size={16} /></button>
+          <button onClick={() => save({ active: !person.active })} className="rounded-md border border-white/20 px-3 py-2">{person.active ? "Turn link off" : "Turn link on"}</button>
+          <button onClick={rotate} className="rounded-md border border-white/20 px-3 py-2">New link</button>
+          <button onClick={remove} aria-label="Remove person" className="rounded-md border border-white/20 px-3 py-2"><Trash2 size={16} /></button>
         </div>
       </div>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {Object.entries(counts).map(([label, n]) => (
-          <div key={label} className="rounded-lg bg-sign p-3">
-            <div className="text-2xl font-bold">{n}</div>
-            <div className="text-xs text-mist">{label}</div>
-          </div>
-        ))}
-      </div>
-
-      <AddForm onAdded={(job) => setJobs((all) => [job, ...all])} />
-      {error && <p className="my-3 text-sm text-line-orange">{error}</p>}
-
-      <div className="my-4 flex flex-wrap gap-3">
-        <select className={`${input} w-auto`} value={filter.company} onChange={(e) => setFilter({ ...filter, company: e.target.value })}>
-          <option value="">All companies</option>
-          {companies.map((c) => <option key={c}>{c}</option>)}
-        </select>
-        <select className={`${input} w-auto`} value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}>
-          <option value="">All statuses</option>
-          {STATUSES.map((s) => <option key={s}>{s}</option>)}
-        </select>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="text-mist">
-            <tr>{["Role", "Contact", "Referred by", "Status", "Shared", "Added", "Status changed", ""].map((h) => <th key={h} className="p-2 font-medium">{h}</th>)}</tr>
-          </thead>
-          <tbody>
-            {visible.map((job) => <Row key={job.id} job={job} onUpdate={update} onDelete={remove} />)}
-          </tbody>
-        </table>
-        {visible.length === 0 && <p className="p-4 text-mist">No jobs yet.</p>}
-      </div>
-    </>
+      {open && (
+        <ul className="mt-4 grid gap-1 border-t border-white/10 pt-3">
+          {list.length === 0 && <li className="text-sm text-mist">Add jobs in the Jobs tab first.</li>}
+          {list.map((job) => {
+            const a = assignments.find((x) => x.job === job.id);
+            const hidden = !job.show_shared ? "not shared" : ["Closed", "Rejected"].includes(job.status) ? job.status : "";
+            return (
+              <li key={job.id}>
+                <label className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-white/5">
+                  <input type="checkbox" className="size-4" checked={!!a} onChange={(e) => toggle(job, e.target.checked)} />
+                  <span className="flex-1 text-sm">
+                    <span className="font-semibold">{job.title}</span>
+                    <span className="text-mist"> · {job.company}</span>
+                    {hidden && <span className="text-mist"> (hidden: {hidden})</span>}
+                  </span>
+                  {a?.referred_at && (
+                    <span className="text-xs text-line-green">
+                      Referred{a.referred_by && a.referred_by !== "self" ? ` via ${a.referred_by}` : ""}, {fmt(a.referred_at)}
+                    </span>
+                  )}
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -255,7 +407,7 @@ function AddForm({ onAdded }) {
   );
 }
 
-function Row({ job, onUpdate, onDelete }) {
+function Row({ job, referrals, onUpdate, onDelete }) {
   const [edit, setEdit] = useState(null);
   const [error, setError] = useState("");
   const set = (k) => (e) => setEdit((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
@@ -287,7 +439,6 @@ function Row({ job, onUpdate, onDelete }) {
             <input className={input} value={edit.job_id ?? ""} onChange={set("job_id")} maxLength={100} placeholder="Job ID" />
             <input className={input} value={edit.location ?? ""} onChange={set("location")} maxLength={150} placeholder="Location" />
             <input className={input} value={edit.contact ?? ""} onChange={set("contact")} maxLength={300} placeholder="Referral contact" />
-            <input className={input} value={edit.referred_by ?? ""} onChange={set("referred_by")} maxLength={100} placeholder='Referred by ("self" = Masood uncle)' />
             <textarea className={`${input} sm:col-span-3`} rows={2} value={edit.notes ?? ""} onChange={set("notes")} maxLength={5000} placeholder="Private notes" />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={edit.show_shared} onChange={set("show_shared")} /> Show on shared page
@@ -311,7 +462,7 @@ function Row({ job, onUpdate, onDelete }) {
         {job.notes && <div className="mt-1 whitespace-pre-wrap text-xs text-mist">{job.notes}</div>}
       </td>
       <td className="p-2 text-mist">{job.contact}</td>
-      <td className="p-2 text-mist">{referrer(job.referred_by)}</td>
+      <td className="p-2 text-mist">{referrals.join(", ")}</td>
       <td className="p-2">{status}</td>
       <td className="p-2">
         <input type="checkbox" checked={job.show_shared} onChange={(e) => onUpdate(job.id, { show_shared: e.target.checked })} aria-label="Show on shared page" />

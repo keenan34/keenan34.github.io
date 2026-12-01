@@ -3,8 +3,9 @@ import { Check, Copy, Download, ExternalLink, Mail, MapPin, UserRound } from "lu
 import { supabase } from "../lib/supabase.js";
 import { links, person } from "../data/portfolioData.js";
 
-// The slug is the path segment after /r/. Supabase checks it before returning anything.
-const slug = location.pathname.split("/").filter(Boolean)[1] ?? "";
+// Each person's code is in the link, either /r/#<code> or the older /r/<code>/.
+// Supabase checks it before returning anything.
+const slug = location.hash.slice(1) || location.pathname.split("/").filter(Boolean)[1] || "";
 
 const BADGE = {
   New: "bg-white/10 text-ink",
@@ -35,7 +36,7 @@ export default function SharedApp() {
           <h1 className="font-display text-2xl font-bold leading-tight sm:text-3xl">
             {person.name}: Roles I'd appreciate a referral for
           </h1>
-          <p className="mt-3 text-mist">Thank you for helping. Tap a role to open the posting, or copy its job ID.</p>
+          <p className="mt-3 text-mist">Thank you for helping{jobs?.[0]?.person_name ? `, ${jobs[0].person_name}` : ""}. Tap a role to open the posting, or copy its job ID.</p>
           <div className="mt-5 grid gap-3">
             <a href="/Keenan-Jajeh-Resume.pdf" download
               className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-sign-ink px-4 font-semibold text-sign">
@@ -103,7 +104,7 @@ function JobCard({ job, onChange }) {
   const confirmReferral = () => {
     const by = form.who === "self" ? "self" : form.name.trim().slice(0, 100) || "a friend";
     call("mark_referred", { by }, () => {
-      onChange({ status: "Referred", referred_by: by, can_undo: true });
+      onChange({ status: "Referred", referred_by: by });
       setForm(null);
     }, "Thank you! Marked as referred.");
   };
@@ -115,7 +116,7 @@ function JobCard({ job, onChange }) {
       return;
     }
     setConfirmUndo(false);
-    call("undo_referred", {}, () => onChange({ status: "New", referred_by: null, can_undo: false }), "Referral removed.");
+    call("undo_referred", {}, () => onChange({ status: "New", referred_by: null }), "Referral removed.");
   };
 
   const referredLine = job.status === "Referred" && job.referred_by
@@ -161,7 +162,7 @@ function JobCard({ job, onChange }) {
           <span className="flex min-h-12 items-center justify-center text-sm text-mist">Who referred Keenan?</span>
         )}
         {job.status !== "New" && (
-          job.can_undo ? (
+          job.status === "Referred" && job.referred_by ? (
             <button onClick={undo} disabled={busy}
               className={`min-h-12 rounded-lg px-3 font-semibold ${confirmUndo ? "bg-line-orange text-white" : "border border-white/25"}`}>
               {confirmUndo ? "Tap again to undo" : "Undo referral"}
