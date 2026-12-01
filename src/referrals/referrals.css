@@ -35,23 +35,6 @@
 
 .ref-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 
-/* Progress from New to Interviewing: four stops on a line. */
-.ref-route { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; margin: 0; padding: 0; }
-.ref-route li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.ref-route li::before {
-  content: ""; position: absolute; top: 7px; right: 50%; width: 100%; height: 3px; background: var(--border);
-}
-.ref-route li:first-child::before { display: none; }
-.ref-route li.is-past::before, .ref-route li.is-here::before { background: var(--accent); }
-.ref-route__dot {
-  position: relative; z-index: 1; width: 16px; height: 16px; border-radius: 50%;
-  background: var(--surface); border: 3px solid var(--border);
-}
-.ref-route .is-past .ref-route__dot { background: var(--accent); border-color: var(--accent); }
-.ref-route .is-here .ref-route__dot { border-color: var(--accent); }
-.ref-route__label { font-size: 13px; color: var(--muted); text-align: center; }
-.ref-route .is-here .ref-route__label { color: var(--text); font-weight: 700; }
-
 /* Buttons and fields. */
 .ref-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;

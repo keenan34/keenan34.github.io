@@ -141,10 +141,20 @@ function Tracker() {
       return a.referred_by && a.referred_by !== "self" ? `${name} via ${a.referred_by}` : name;
     });
 
+  // When a job's contact is someone in People, put the job on that person's list.
+  const assignToContact = async (job) => {
+    const person = people.find((p) => p.name === job.contact);
+    if (!person || assignments.some((a) => a.person === person.id && a.job === job.id)) return;
+    const { data, error } = await supabase.from("assignments").insert({ person: person.id, job: job.id }).select().single();
+    if (error) setError(error.message);
+    else setAssignments((all) => [...all, data]);
+  };
+
   const update = async (id, patch) => {
     const { data, error } = await supabase.from("jobs").update(patch).eq("id", id).select().single();
     if (error) return setError(error.message), false;
     setJobs((all) => all.map((j) => (j.id === id ? data : j)));
+    if ("contact" in patch) await assignToContact(data);
     return true;
   };
   const remove = async (job) => {
@@ -183,7 +193,7 @@ function Tracker() {
             ))}
           </div>
 
-          <AddForm people={people} onAdded={(job) => setJobs((all) => [job, ...all])} />
+          <AddForm people={people} onAdded={(job) => { setJobs((all) => [job, ...all]); assignToContact(job); }} />
 
           <div className="my-4 flex flex-wrap gap-3">
             <select className={`${input} w-auto`} value={filter.company} onChange={(e) => setFilter({ ...filter, company: e.target.value })}>

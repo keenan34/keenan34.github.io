@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, MapPin, UserRound } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { links, person } from "../data/portfolioData.js";
-import { Route } from "./ui.jsx";
 import "./referrals.css";
 
 // Each person's code is in the link, either /r/#<code> or the older /r/<code>/.
@@ -147,11 +146,9 @@ function JobCard({ job, onChange }) {
         <p className="ref-muted mt-1 flex items-center gap-1.5"><MapPin size={16} aria-hidden /> {job.location}</p>
       )}
 
-      <div className="mt-5">
-        <Route stop={job.status} />
-      </div>
+      <p className="mt-4 font-bold">{isNew ? "Waiting for referral" : "Referred"}</p>
       {mine && (
-        <p className="ref-small mt-3 font-bold">
+        <p className="ref-small ref-muted mt-1">
           {job.referred_by === "self" ? "You referred Keenan for this role" : `Referred through ${job.referred_by}`}
         </p>
       )}
@@ -183,7 +180,7 @@ function JobCard({ job, onChange }) {
             {confirmUndo ? "Tap again to undo" : "Undo referral"}
           </button>
         )}
-        {!isNew && !mine && <span className="ref-muted flex items-center justify-center font-bold">{job.status}</span>}
+        
       </div>
 
       {isNew && form && (
