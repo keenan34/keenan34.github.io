@@ -273,7 +273,8 @@ function People({ jobs, people, setPeople, assignments, setAssignments, setError
 function Person({ person, jobs, assignments, setError, onChange, onDelete, onAssign }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const link = `${location.origin}/r/#${person.slug}`;
+  // A "?" link, since LinkedIn turns "#" into a hashtag.
+  const link = `${location.origin}/r/?${person.slug}`;
   const referred = assignments.filter((a) => a.referred_at).length;
 
   const save = async (patch) => {

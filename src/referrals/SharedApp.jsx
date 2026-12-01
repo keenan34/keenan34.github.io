@@ -4,9 +4,10 @@ import { supabase } from "../lib/supabase.js";
 import { links, person } from "../data/portfolioData.js";
 import "./referrals.css";
 
-// Each person's code is in the link, either /r/#<code> or the older /r/<code>/.
+// Each person's code is in the link: /r/?<code>, or the older /r/#<code> and /r/<code>/.
 // Supabase checks it before returning anything.
-const slug = location.hash.slice(1) || location.pathname.split("/").filter(Boolean)[1] || "";
+const slug = location.search.slice(1).split("&")[0] || location.hash.slice(1)
+  || location.pathname.split("/").filter(Boolean)[1] || "";
 
 export default function SharedApp() {
   const [jobs, setJobs] = useState(null);
