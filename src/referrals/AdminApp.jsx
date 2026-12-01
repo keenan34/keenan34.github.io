@@ -28,39 +28,22 @@ function clean(job) {
   return { job: out };
 }
 
-// Read company, job ID and title from the link alone, since many job sites block page fetches.
+// Work out the company from the job link's domain, e.g. kpmg.wd1.myworkdayjobs.com is KPMG.
 const JOB_BOARDS = /(^|\.)(linkedin|indeed|glassdoor|ziprecruiter|monster|dice|simplyhired)\.com$/;
 const HOST_NOISE = new Set(["www", "careers", "career", "jobs", "job", "apply", "boards", "hire", "recruiting", "com", "org", "net", "co", "io", "in"]);
-const PATH_NOISE = /^(jobs?|careers?|details?|en|en-us|en_us|us|global|search|apply|position|posting|requisition|external|view|opening|openings)$/i;
 
-function guessFromUrl(raw) {
+function companyFromUrl(raw) {
   let u;
-  try { u = new URL(raw); } catch { return null; }
+  try { u = new URL(raw); } catch { return ""; }
   const host = u.hostname.toLowerCase();
-  const parts = u.pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
-
-  let company = "";
-  if (!JOB_BOARDS.test(host)) {
-    const known = COMPANIES.find((c) => host.split(/[.-]/).includes(c.toLowerCase()));
-    // Hosted boards put the company in the subdomain (Workday) or the first path segment (Greenhouse, Lever).
-    const slug = /myworkdayjobs\.com$/.test(host) ? host.split(".")[0]
-      : /(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com)$/.test(host) ? parts[0]
-      : host.split(".").filter((p) => !HOST_NOISE.has(p)).slice(-1)[0];
-    company = known || (slug ? slug.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "");
-  }
-
-  const q = u.searchParams;
-  const job_id = q.get("jobId") || q.get("job_id") || q.get("gh_jid") || q.get("currentJobId") || q.get("jk") || q.get("reqId")
-    || (u.pathname.match(/(?:^|[^a-z0-9])((?:JR|REQ|R)-?\d{4,})(?!\d)/i) || u.pathname.match(/\b(\d{5,})\b/) || [])[1] || "";
-
-  // Longest path segment that reads like words, minus any ID bits.
-  const words = parts
-    .filter((p) => !PATH_NOISE.test(p) && /[a-z]{3,}.*[-_ ].*[a-z]{2,}/i.test(p))
-    .map((p) => p.split(/[-_ ]+/).filter((w) => !/\d{3,}/.test(w) && !/^(JR|REQ|R)$/i.test(w)).join(" "))
-    .sort((a, b) => b.length - a.length)[0] || "";
-  const title = words.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 200);
-
-  return { company: company.slice(0, 100), job_id: String(job_id).slice(0, 100), title };
+  if (JOB_BOARDS.test(host)) return "";
+  const known = COMPANIES.find((c) => host.split(/[.-]/).includes(c.toLowerCase()));
+  if (known) return known;
+  // Hosted boards put the company in the subdomain (Workday) or the first path segment (Greenhouse, Lever).
+  const slug = /myworkdayjobs\.com$/.test(host) ? host.split(".")[0]
+    : /(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com)$/.test(host) ? u.pathname.split("/").filter(Boolean)[0]
+    : host.split(".").filter((p) => !HOST_NOISE.has(p)).slice(-1)[0];
+  return (slug ?? "").replace(/[-_]+/g, " ").replace(/\w/g, (c) => c.toUpperCase()).slice(0, 100);
 }
 
 export default function AdminApp() {
@@ -233,27 +216,10 @@ function AddForm({ onAdded }) {
   const [formKey, setFormKey] = useState(0);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
-  // Best effort, and only into empty fields: first whatever the link itself says,
-  // then the page's own title via fetch-meta. Runs on paste and again on blur.
-  const autofill = async (url) => {
-    const guess = guessFromUrl(url);
-    if (!guess) return;
-    const fill = (g) => setForm((f) => ({
-      ...f,
-      company: f.company || g.company || "",
-      title: f.title || g.title || "",
-      job_id: f.job_id || g.job_id || "",
-    }));
-    fill(guess);
-    try {
-      const { data, error } = await supabase.functions.invoke("fetch-meta", { body: { url } });
-      if (error) console.warn("fetch-meta:", error.message);
-      else if (data?.title || data?.company) {
-        // The page title beats one pieced together from the URL.
-        setForm((f) => ({ ...f, title: data.title && f.title === (guess.title || "") ? data.title : f.title }));
-        fill(data);
-      }
-    } catch { /* manual entry */ }
+  // Fill the company from the link if it is still empty. Runs on paste and on blur.
+  const autofill = (url) => {
+    const company = companyFromUrl(url);
+    if (company) setForm((f) => ({ ...f, company: f.company || company }));
   };
 
   const submit = async (e) => {
