@@ -26,7 +26,7 @@ export default function SharedApp() {
 
   const groups = {};
   for (const j of jobs ?? []) (groups[j.company] ??= []).push(j);
-  const markReferred = (id) => setJobs((all) => all.map((j) => (j.id === id ? { ...j, status: "Referred" } : j)));
+  const patchJob = (id, patch) => setJobs((all) => all.map((j) => (j.id === id ? { ...j, ...patch } : j)));
 
   return (
     <div className="h-full overflow-y-auto">
@@ -63,7 +63,7 @@ export default function SharedApp() {
           <section key={company} className="mb-8">
             <h2 className="mb-3 border-b border-white/15 pb-2 font-display text-xl font-bold">{company}</h2>
             <div className="grid gap-4">
-              {list.map((job) => <JobCard key={job.id} job={job} onReferred={() => markReferred(job.id)} />)}
+              {list.map((job) => <JobCard key={job.id} job={job} onChange={(patch) => patchJob(job.id, patch)} />)}
             </div>
           </section>
         ))}
@@ -72,9 +72,12 @@ export default function SharedApp() {
   );
 }
 
-function JobCard({ job, onReferred }) {
+function JobCard({ job, onChange }) {
   const [copied, setCopied] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  // null, or the referral form: who = "self" | "other", plus the other person's name.
+  const [form, setForm] = useState(null);
+  const [confirmUndo, setConfirmUndo] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const safeUrl = /^https?:\/\//i.test(job.url) ? job.url : undefined;
 
@@ -86,20 +89,43 @@ function JobCard({ job, onReferred }) {
     } catch { /* clipboard blocked; the ID is still visible to copy by hand */ }
   };
 
-  const refer = async () => {
-    if (!confirming) {
-      setConfirming(true);
-      setTimeout(() => setConfirming(false), 5000);
-      return;
-    }
-    setConfirming(false);
-    const { data, error } = await supabase.rpc("mark_referred", { slug, job: job.id });
+  const call = async (fn, args, onOk, okMessage) => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc(fn, { slug, job: job.id, ...args });
+    setBusy(false);
     if (!error && data === "ok") {
-      onReferred();
-      setMessage("Thank you! Marked as referred.");
-    } else if (data === "rate_limited") setMessage("Already recorded. Thank you!");
+      onOk();
+      setMessage(okMessage);
+    } else if (data === "rate_limited") setMessage("Too many changes for now. Please try again in a few minutes.");
     else setMessage("That didn't go through. Please try again later.");
   };
+
+  const confirmReferral = () => {
+    const by = form.who === "self" ? "self" : form.name.trim().slice(0, 100) || "a friend";
+    call("mark_referred", { by }, () => {
+      onChange({ status: "Referred", referred_by: by, can_undo: true });
+      setForm(null);
+    }, "Thank you! Marked as referred.");
+  };
+
+  const undo = () => {
+    if (!confirmUndo) {
+      setConfirmUndo(true);
+      setTimeout(() => setConfirmUndo(false), 5000);
+      return;
+    }
+    setConfirmUndo(false);
+    call("undo_referred", {}, () => onChange({ status: "New", referred_by: null, can_undo: false }), "Referral removed.");
+  };
+
+  const referredLine = job.status === "Referred" && job.referred_by
+    && (job.referred_by === "self" ? "You referred this" : `Referred through ${job.referred_by}`);
+  const choice = (who, label) => (
+    <button type="button" onClick={() => setForm({ ...form, who })} aria-pressed={form?.who === who}
+      className={`min-h-12 rounded-lg px-3 font-semibold ${form?.who === who ? "bg-sign-ink text-sign" : "border border-white/25"}`}>
+      {label}
+    </button>
+  );
 
   return (
     <article className="rounded-xl border border-white/15 bg-sign p-4">
@@ -125,15 +151,49 @@ function JobCard({ job, onReferred }) {
           className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-sign-ink px-3 font-semibold text-sign">
           <ExternalLink size={18} /> Open posting
         </a>
-        {job.status === "New" ? (
-          <button onClick={refer}
-            className={`min-h-12 rounded-lg px-3 font-semibold ${confirming ? "bg-line-orange text-white" : "border border-white/25"}`}>
-            {confirming ? "Tap again to confirm" : "I referred this"}
+        {job.status === "New" && !form && (
+          <button onClick={() => { setForm({ who: "self", name: "" }); setMessage(""); }}
+            className="min-h-12 rounded-lg border border-white/25 px-3 font-semibold">
+            Mark as referred
           </button>
-        ) : (
-          <span className="flex min-h-12 items-center justify-center text-sm text-mist">{job.status}</span>
+        )}
+        {job.status === "New" && form && (
+          <span className="flex min-h-12 items-center justify-center text-sm text-mist">Who referred Keenan?</span>
+        )}
+        {job.status !== "New" && (
+          job.can_undo ? (
+            <button onClick={undo} disabled={busy}
+              className={`min-h-12 rounded-lg px-3 font-semibold ${confirmUndo ? "bg-line-orange text-white" : "border border-white/25"}`}>
+              {confirmUndo ? "Tap again to undo" : "Undo referral"}
+            </button>
+          ) : (
+            <span className="flex min-h-12 items-center justify-center text-sm text-mist">{job.status}</span>
+          )
         )}
       </div>
+
+      {referredLine && <p className="mt-2 text-sm text-mist">{referredLine}</p>}
+
+      {job.status === "New" && form && (
+        <div className="mt-3 grid gap-3 rounded-lg bg-white/5 p-3">
+          <div className="grid grid-cols-2 gap-3">
+            {choice("self", "I did")}
+            {choice("other", "Someone I know")}
+          </div>
+          {form.who === "other" && (
+            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100}
+              placeholder="Their name (optional)" autoComplete="off"
+              className="min-h-12 rounded-lg border border-white/20 bg-night px-3 text-base text-ink" />
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <button onClick={() => setForm(null)} className="min-h-12 rounded-lg border border-white/25 px-3">Cancel</button>
+            <button onClick={confirmReferral} disabled={busy}
+              className="min-h-12 rounded-lg bg-line-green px-3 font-semibold text-white">
+              {busy ? "Saving..." : "Confirm"}
+            </button>
+          </div>
+        </div>
+      )}
       {message && <p className="mt-2 text-sm text-mist" role="status">{message}</p>}
     </article>
   );

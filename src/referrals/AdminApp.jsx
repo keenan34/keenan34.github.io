@@ -4,8 +4,10 @@ import { supabase } from "../lib/supabase.js";
 
 const COMPANIES = ["IBM", "CDW", "KPMG", "Hollister", "Hexaware", "Cognizant", "Infosys", "TCS", "Wipro"];
 const STATUSES = ["Not sent", "Sent to uncle", "Referred", "Applied", "Interviewing", "Offer", "Rejected", "Closed"];
-const LIMITS = { url: 2000, company: 100, title: 200, job_id: 100, location: 150, contact: 300, notes: 5000 };
-const EMPTY = { url: "", company: "", title: "", job_id: "", location: "", contact: "", notes: "", show_shared: true };
+const LIMITS = { url: 2000, company: 100, title: 200, job_id: 100, location: 150, contact: 300, referred_by: 100, notes: 5000 };
+const EMPTY = { url: "", company: "", title: "", job_id: "", location: "", contact: "", referred_by: "", notes: "", show_shared: true };
+// "self" means the person with the share link made the referral themselves.
+const referrer = (by) => (by === "self" ? "Masood uncle" : by);
 
 const input = "w-full rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm text-ink";
 const fmt = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -22,7 +24,7 @@ function clean(job) {
     return { error: "Enter a valid http(s) job URL." };
   }
   if (!out.company || !out.title) return { error: "Company and job title are required." };
-  for (const k of ["job_id", "location", "contact", "notes"]) out[k] ||= null;
+  for (const k of ["job_id", "location", "contact", "referred_by", "notes"]) out[k] ||= null;
   return { job: out };
 }
 
@@ -176,7 +178,7 @@ function Tracker() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead className="text-mist">
-            <tr>{["Role", "Contact", "Status", "Shared", "Added", "Status changed", ""].map((h) => <th key={h} className="p-2 font-medium">{h}</th>)}</tr>
+            <tr>{["Role", "Contact", "Referred by", "Status", "Shared", "Added", "Status changed", ""].map((h) => <th key={h} className="p-2 font-medium">{h}</th>)}</tr>
           </thead>
           <tbody>
             {visible.map((job) => <Row key={job.id} job={job} onUpdate={update} onDelete={remove} />)}
@@ -277,7 +279,7 @@ function Row({ job, onUpdate, onDelete }) {
   if (edit) {
     return (
       <tr className="border-t border-white/10 align-top">
-        <td colSpan={7} className="p-2">
+        <td colSpan={8} className="p-2">
           <div className="grid gap-2 sm:grid-cols-3">
             <input className={`${input} sm:col-span-3`} value={edit.url} onChange={set("url")} maxLength={2000} />
             <CompanyField value={edit.company} onChange={(v) => setEdit((f) => ({ ...f, company: v }))} />
@@ -285,6 +287,7 @@ function Row({ job, onUpdate, onDelete }) {
             <input className={input} value={edit.job_id ?? ""} onChange={set("job_id")} maxLength={100} placeholder="Job ID" />
             <input className={input} value={edit.location ?? ""} onChange={set("location")} maxLength={150} placeholder="Location" />
             <input className={input} value={edit.contact ?? ""} onChange={set("contact")} maxLength={300} placeholder="Referral contact" />
+            <input className={input} value={edit.referred_by ?? ""} onChange={set("referred_by")} maxLength={100} placeholder='Referred by ("self" = Masood uncle)' />
             <textarea className={`${input} sm:col-span-3`} rows={2} value={edit.notes ?? ""} onChange={set("notes")} maxLength={5000} placeholder="Private notes" />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={edit.show_shared} onChange={set("show_shared")} /> Show on shared page
@@ -308,6 +311,7 @@ function Row({ job, onUpdate, onDelete }) {
         {job.notes && <div className="mt-1 whitespace-pre-wrap text-xs text-mist">{job.notes}</div>}
       </td>
       <td className="p-2 text-mist">{job.contact}</td>
+      <td className="p-2 text-mist">{referrer(job.referred_by)}</td>
       <td className="p-2">{status}</td>
       <td className="p-2">
         <input type="checkbox" checked={job.show_shared} onChange={(e) => onUpdate(job.id, { show_shared: e.target.checked })} aria-label="Show on shared page" />
