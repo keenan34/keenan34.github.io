@@ -39,8 +39,13 @@ Deno.serve(async (req) => {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; ReferralTracker/1.0)" },
       signal: AbortSignal.timeout(6000),
     });
+    if (!res.ok) return reply({});
     const html = (await res.text()).slice(0, 300_000);
     const title = meta(html, "og:title") || decode(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? "");
+    // Bot checks and error pages (Cloudflare, Akamai, etc.) are not job titles.
+    if (/just a moment|attention required|access denied|security check|are you a robot|captcha|forbidden|not found|^error/i.test(title)) {
+      return reply({});
+    }
     const company = meta(html, "og:site_name");
     return reply({ title: title.slice(0, 200), company: company.slice(0, 100) });
   } catch {
