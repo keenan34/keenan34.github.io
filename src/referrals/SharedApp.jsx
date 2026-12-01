@@ -36,6 +36,7 @@ export default function SharedApp() {
               {name && `Hi ${name}. `}
               {jobs.length} {jobs.length === 1 ? "role" : "roles"} at {companyCount} {companyCount === 1 ? "company" : "companies"}.
               {referred > 0 && ` ${referred} referred so far. Thank you.`}
+              {" "}When you refer Keenan for a role, mark it below.
             </p>
           )}
         </div>
@@ -64,12 +65,8 @@ export default function SharedApp() {
           </Notice>
         )}
 
-        {jobs?.length > 0 && (
-          <p className="ref-muted ref-small">When you refer Keenan for a role, mark it here.</p>
-        )}
-
         {Object.entries(groups).map(([company, list]) => (
-          <section key={company} className="mt-8 grid gap-3 lg:grid-cols-2 lg:gap-4" aria-label={company}>
+          <section key={company} className="mt-8 grid gap-3 first-of-type:mt-2 lg:first-of-type:mt-0 lg:grid-cols-2 lg:gap-4" aria-label={company}>
             <h2 className="ref-h2 lg:col-span-2">{company}</h2>
             {list.map((job) => <JobCard key={job.id} job={job} onChange={(patch) => patchJob(job.id, patch)} />)}
           </section>
@@ -144,51 +141,58 @@ function JobCard({ job, onChange }) {
   );
 
   return (
-    <article className="ref-card p-4 sm:p-5">
-      <h3 className="ref-h2">{job.title}</h3>
-      {job.location && (
-        <p className="ref-muted mt-1 flex items-center gap-1.5"><MapPin size={16} aria-hidden /> {job.location}</p>
-      )}
+    // Every card has the same four rows: title and status, details, referral note, actions.
+    // Cards stretch to the tallest in their row and keep their buttons on the bottom edge.
+    <article className="ref-card flex h-full flex-col p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-4">
+        <h3 className="ref-h2">{job.title}</h3>
+        <p className={`ref-small shrink-0 pt-1 font-bold ${isNew ? "ref-muted" : ""}`}>{isNew ? "Waiting for referral" : "Referred"}</p>
+      </div>
 
-      <p className="mt-4 font-bold">{isNew ? "Waiting for referral" : "Referred"}</p>
+      <dl className="mt-4 grid grid-cols-2 gap-4">
+        <div className="min-w-0">
+          <dt className="ref-muted ref-small">Location</dt>
+          <dd className="flex items-center gap-1.5 truncate"><MapPin size={16} aria-hidden className="shrink-0" /> {job.location || "Not listed"}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="ref-muted ref-small">Job ID</dt>
+          <dd>
+            {job.job_id ? (
+              <button onClick={copy} className="flex min-h-[28px] max-w-full items-center gap-2 text-left" aria-label={`Copy job ID ${job.job_id}`}>
+                <span className="ref-mono truncate">{job.job_id}</span>
+                {copied ? <Check size={17} aria-hidden className="shrink-0" /> : <Copy size={17} aria-hidden className="shrink-0" />}
+              </button>
+            ) : "Not listed"}
+          </dd>
+        </div>
+      </dl>
+
       {mine && (
-        <p className="ref-small ref-muted mt-1">
+        <p className="ref-small ref-muted mt-4">
           {job.referred_by === "self" ? "You referred Keenan for this role" : `Referred through ${job.referred_by}`}
         </p>
       )}
 
-      {job.job_id && (
-        <button onClick={copy} className="mt-4 flex min-h-[52px] w-full items-center justify-between gap-3 text-left">
-          <span className="min-w-0">
-            <span className="ref-muted ref-small block">Job ID</span>
-            <span className="ref-mono block truncate">{job.job_id}</span>
-          </span>
-          <span className="ref-small flex shrink-0 items-center gap-1.5 font-bold underline underline-offset-4">
-            {copied ? <><Check size={17} aria-hidden /> Copied</> : <><Copy size={17} aria-hidden /> Copy</>}
-          </span>
-        </button>
-      )}
-
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="ref-btn ref-btn--solid">
-          <ExternalLink size={18} aria-hidden /> Open posting
-        </a>
-        {isNew && !form && (
-          <button onClick={() => { setForm({ who: "self", name: "" }); setMessage(""); }} className="ref-btn ref-btn--accent">
-            Mark as referred
-          </button>
-        )}
-        {isNew && form && <span className="flex items-center justify-center text-center font-bold">Who referred Keenan?</span>}
-        {!isNew && mine && (
-          <button onClick={undo} disabled={busy} className={`ref-btn ${confirmUndo ? "ref-btn--solid" : "ref-btn--quiet"}`}>
-            {confirmUndo ? "Tap again to undo" : "Undo referral"}
-          </button>
-        )}
-        
-      </div>
-
+      <div className="mt-auto pt-5">
+        <div className="grid grid-cols-2 gap-3">
+          <a href={safeUrl} target="_blank" rel="noopener noreferrer"
+            className={`ref-btn ref-btn--solid ${(isNew && !form) || mine ? "" : "col-span-2"}`}>
+            <ExternalLink size={18} aria-hidden /> Open posting
+          </a>
+          {isNew && !form && (
+            <button onClick={() => { setForm({ who: "self", name: "" }); setMessage(""); }} className="ref-btn ref-btn--accent">
+              Mark as referred
+            </button>
+          )}
+          {mine && (
+            <button onClick={undo} disabled={busy} className={`ref-btn ${confirmUndo ? "ref-btn--solid" : "ref-btn--quiet"}`}>
+              {confirmUndo ? "Tap again to undo" : "Undo referral"}
+            </button>
+          )}
+        </div>
       {isNew && form && (
         <div className="mt-4 grid gap-3">
+          <p className="font-bold">Who referred Keenan?</p>
           <div className="grid grid-cols-2 gap-3">
             {choice("self", "I did")}
             {choice("other", "Someone I know")}
@@ -208,7 +212,8 @@ function JobCard({ job, onChange }) {
           </div>
         </div>
       )}
-      {message && <p className="ref-small mt-3 font-bold" role="status">{message}</p>}
+        {message && <p className="ref-small mt-3 font-bold" role="status">{message}</p>}
+      </div>
     </article>
   );
 }
