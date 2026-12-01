@@ -28,6 +28,41 @@ function clean(job) {
   return { job: out };
 }
 
+// Read company, job ID and title from the link alone, since many job sites block page fetches.
+const JOB_BOARDS = /(^|\.)(linkedin|indeed|glassdoor|ziprecruiter|monster|dice|simplyhired)\.com$/;
+const HOST_NOISE = new Set(["www", "careers", "career", "jobs", "job", "apply", "boards", "hire", "recruiting", "com", "org", "net", "co", "io", "in"]);
+const PATH_NOISE = /^(jobs?|careers?|details?|en|en-us|en_us|us|global|search|apply|position|posting|requisition|external|view|opening|openings)$/i;
+
+function guessFromUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  const parts = u.pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
+
+  let company = "";
+  if (!JOB_BOARDS.test(host)) {
+    const known = COMPANIES.find((c) => host.split(/[.-]/).includes(c.toLowerCase()));
+    // Hosted boards put the company in the subdomain (Workday) or the first path segment (Greenhouse, Lever).
+    const slug = /myworkdayjobs\.com$/.test(host) ? host.split(".")[0]
+      : /(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com)$/.test(host) ? parts[0]
+      : host.split(".").filter((p) => !HOST_NOISE.has(p)).slice(-1)[0];
+    company = known || (slug ? slug.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "");
+  }
+
+  const q = u.searchParams;
+  const job_id = q.get("jobId") || q.get("job_id") || q.get("gh_jid") || q.get("currentJobId") || q.get("jk") || q.get("reqId")
+    || (u.pathname.match(/(?:^|[^a-z0-9])((?:JR|REQ|R)-?\d{4,})(?!\d)/i) || u.pathname.match(/\b(\d{5,})\b/) || [])[1] || "";
+
+  // Longest path segment that reads like words, minus any ID bits.
+  const words = parts
+    .filter((p) => !PATH_NOISE.test(p) && /[a-z]{3,}.*[-_ ].*[a-z]{2,}/i.test(p))
+    .map((p) => p.split(/[-_ ]+/).filter((w) => !/\d{3,}/.test(w) && !/^(JR|REQ|R)$/i.test(w)).join(" "))
+    .sort((a, b) => b.length - a.length)[0] || "";
+  const title = words.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 200);
+
+  return { company: company.slice(0, 100), job_id: String(job_id).slice(0, 100), title };
+}
+
 export default function AdminApp() {
   const [session, setSession] = useState(undefined);
   useEffect(() => {
@@ -177,7 +212,7 @@ function CompanyField({ value, onChange }) {
   const [custom, setCustom] = useState(other);
   return (
     <div className="grid gap-2">
-      <select className={input} value={custom ? "__other" : value}
+      <select className={input} value={custom || other ? "__other" : value}
         onChange={(e) => {
           const v = e.target.value;
           setCustom(v === "__other");
@@ -187,7 +222,7 @@ function CompanyField({ value, onChange }) {
         {COMPANIES.map((c) => <option key={c}>{c}</option>)}
         <option value="__other">Other...</option>
       </select>
-      {custom && <input className={input} placeholder="Company name" maxLength={100} value={value} onChange={(e) => onChange(e.target.value)} />}
+      {(custom || other) && <input className={input} placeholder="Company name" maxLength={100} value={value} onChange={(e) => onChange(e.target.value)} />}
     </div>
   );
 }
@@ -198,14 +233,26 @@ function AddForm({ onAdded }) {
   const [formKey, setFormKey] = useState(0);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
-  // Best effort: fill title and company from the posting. Silent on failure.
-  // Runs on paste and again on blur, so a typed URL also gets a try.
+  // Best effort, and only into empty fields: first whatever the link itself says,
+  // then the page's own title via fetch-meta. Runs on paste and again on blur.
   const autofill = async (url) => {
+    const guess = guessFromUrl(url);
+    if (!guess) return;
+    const fill = (g) => setForm((f) => ({
+      ...f,
+      company: f.company || g.company || "",
+      title: f.title || g.title || "",
+      job_id: f.job_id || g.job_id || "",
+    }));
+    fill(guess);
     try {
-      new URL(url);
-      const { data } = await supabase.functions.invoke("fetch-meta", { body: { url } });
-      if (!data) return;
-      setForm((f) => ({ ...f, title: f.title || data.title || "", company: f.company || data.company || "" }));
+      const { data, error } = await supabase.functions.invoke("fetch-meta", { body: { url } });
+      if (error) console.warn("fetch-meta:", error.message);
+      else if (data?.title || data?.company) {
+        // The page title beats one pieced together from the URL.
+        setForm((f) => ({ ...f, title: data.title && f.title === (guess.title || "") ? data.title : f.title }));
+        fill(data);
+      }
     } catch { /* manual entry */ }
   };
 
