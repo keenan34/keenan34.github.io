@@ -2,7 +2,6 @@
 // og tags or <title>. Any failure returns {} so the form falls back to manual entry.
 // Deploy: supabase functions deploy fetch-meta
 // Secret: supabase secrets set OWNER_ID=<your auth user id>
-import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -24,11 +23,13 @@ function meta(html: string, prop: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    // Ask Supabase Auth who the caller is; a plain fetch keeps the function small.
+    const who = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
+      headers: { Authorization: req.headers.get("Authorization") ?? "", apikey: req.headers.get("apikey") ?? "" },
+      signal: AbortSignal.timeout(5000),
     });
-    const { data } = await supabase.auth.getUser();
-    if (!data.user || data.user.id !== Deno.env.get("OWNER_ID")) return reply({ error: "forbidden" }, 403);
+    const user = who.ok ? await who.json() : null;
+    if (!user || user.id !== Deno.env.get("OWNER_ID")) return reply({ error: "forbidden" }, 403);
 
     const { url } = await req.json();
     const u = new URL(url);
