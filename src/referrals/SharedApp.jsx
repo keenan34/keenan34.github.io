@@ -29,10 +29,10 @@ export default function SharedApp() {
   return (
     <div className="ref">
       <header className="ref-board">
-        <div className="mx-auto max-w-xl px-4 pb-7 pt-7 lg:max-w-6xl lg:px-8 lg:pb-12 lg:pt-14">
+        <div className="mx-auto max-w-xl px-4 pb-7 pt-7 lg:max-w-4xl lg:px-8 lg:pb-12 lg:pt-14 lg:text-center">
           <h1 className="ref-title ref-hero">{person.name}: Roles I'd appreciate a referral for</h1>
           {jobs?.length > 0 && (
-            <p className="ref-muted mt-3">
+            <p className="ref-muted mx-auto mt-3 max-w-2xl">
               {name && `Hi ${name}. `}
               {jobs.length} {jobs.length === 1 ? "role" : "roles"} at {companyCount} {companyCount === 1 ? "company" : "companies"}.
               {referred > 0 && ` ${referred} referred so far. Thank you.`}
@@ -42,20 +42,20 @@ export default function SharedApp() {
         </div>
       </header>
 
-      {/* Phones: one column. Desktop: contact links in a sticky column beside the roles. */}
-      <main className="mx-auto max-w-xl px-4 pb-16 lg:grid lg:max-w-6xl lg:grid-cols-[280px_1fr] lg:gap-14 lg:px-8">
-        <aside className="grid gap-3 self-start py-6 lg:sticky lg:top-0 lg:py-10">
+      {/* One centered column. On desktop the contact links sit in a single row of three. */}
+      <main className="mx-auto max-w-xl px-4 pb-16 lg:max-w-4xl lg:px-8">
+        <aside className="grid gap-3 py-6 lg:grid-cols-3 lg:py-8">
           <a href="/Keenan-Jajeh-Resume.pdf" download className="ref-btn ref-btn--solid">
             <Download size={20} aria-hidden /> Download my resume
           </a>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 lg:contents">
             <a href={`mailto:${links.email}`} className="ref-btn"><Mail size={19} aria-hidden /> Email</a>
             <a href={links.linkedin} target="_blank" rel="noopener noreferrer" className="ref-btn"><UserRound size={19} aria-hidden /> LinkedIn</a>
           </div>
-          <p className="ref-muted ref-small text-center">{links.email}</p>
+          <p className="ref-muted ref-small text-center lg:col-span-3">{links.email}</p>
         </aside>
 
-        <div className="lg:py-10">
+        <div>
 
         {error && <Notice title="This link isn't working">Ask Keenan to send you a new one.</Notice>}
         {!error && jobs === null && <p className="ref-muted py-10 text-center">Loading roles...</p>}
@@ -66,8 +66,8 @@ export default function SharedApp() {
         )}
 
         {Object.entries(groups).map(([company, list]) => (
-          <section key={company} className="mt-8 grid gap-3 first-of-type:mt-2 lg:first-of-type:mt-0 lg:grid-cols-2 lg:gap-4" aria-label={company}>
-            <h2 className="ref-h2 lg:col-span-2">{company}</h2>
+          <section key={company} className="mt-8 grid gap-3 first-of-type:mt-2 lg:gap-4" aria-label={company}>
+            <h2 className="ref-h2">{company}</h2>
             {list.map((job) => <JobCard key={job.id} job={job} onChange={(patch) => patchJob(job.id, patch)} />)}
           </section>
         ))}
@@ -141,12 +141,13 @@ function JobCard({ job, onChange }) {
   );
 
   return (
-    // Every card has the same four rows: title and status, details, referral note, actions.
-    // Cards stretch to the tallest in their row and keep their buttons on the bottom edge.
-    <article className="ref-card flex h-full flex-col p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-4">
+    // Every card has the same rows: title and status, details, referral note, then actions.
+    // On desktop the actions move into a fixed-width column on the right.
+    <article className="ref-card flex flex-col p-4 sm:p-5 lg:grid lg:grid-cols-[1fr_260px] lg:gap-10 lg:p-6">
+      <div className="min-w-0">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <h3 className="ref-h2">{job.title}</h3>
-        <p className={`ref-small shrink-0 pt-1 font-bold ${isNew ? "ref-muted" : ""}`}>{isNew ? "Waiting for referral" : "Referred"}</p>
+        <p className={`ref-small shrink-0 font-bold sm:pt-1 ${isNew ? "ref-muted" : ""}`}>{isNew ? "Waiting for referral" : "Referred"}</p>
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-4">
@@ -173,10 +174,12 @@ function JobCard({ job, onChange }) {
         </p>
       )}
 
-      <div className="mt-auto pt-5">
-        <div className="grid grid-cols-2 gap-3">
+      </div>
+
+      <div className="pt-5 lg:self-center lg:pt-0">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
           <a href={safeUrl} target="_blank" rel="noopener noreferrer"
-            className={`ref-btn ref-btn--solid ${(isNew && !form) || mine ? "" : "col-span-2"}`}>
+            className={`ref-btn ref-btn--solid ${(isNew && !form) || mine ? "" : "col-span-2 lg:col-span-1"}`}>
             <ExternalLink size={18} aria-hidden /> Open posting
           </a>
           {isNew && !form && (
@@ -193,7 +196,7 @@ function JobCard({ job, onChange }) {
       {isNew && form && (
         <div className="mt-4 grid gap-3">
           <p className="font-bold">Who referred Keenan?</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
             {choice("self", "I did")}
             {choice("other", "Someone I know")}
           </div>
@@ -204,7 +207,7 @@ function JobCard({ job, onChange }) {
                 autoComplete="off" className="ref-field min-h-[52px]" />
             </label>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
             <button onClick={() => setForm(null)} className="ref-btn ref-btn--quiet">Cancel</button>
             <button onClick={confirmReferral} disabled={busy} className="ref-btn ref-btn--accent">
               {busy ? "Saving..." : "Confirm"}
