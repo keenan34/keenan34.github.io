@@ -21,7 +21,7 @@ export function LabelLayer({ hidden, onOpen }) {
           key={id}
           ref={(el) => (el ? elements.set(id, el) : elements.delete(id))}
           data-hover="0"
-          className="landmark-label pointer-events-auto absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap rounded-[3px] bg-sign py-1 pl-2 pr-2.5 text-[0.8rem] font-semibold text-sign-ink opacity-0 shadow-lg shadow-black/40 ring-1 ring-white/10 transition-colors data-[hover=1]:bg-sign-ink data-[hover=1]:text-sign"
+          className="landmark-label pointer-events-auto absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap rounded-[var(--radius-ui)] bg-sign py-1 pl-2 pr-2.5 text-[0.8rem] font-semibold text-sign-ink opacity-0 shadow-lg shadow-black/40 border border-edge transition-colors data-[hover=1]:bg-sign-ink data-[hover=1]:text-sign"
         >
           <span className={`h-2.5 w-2.5 rounded-[2px] ${marker}`} />
           {text}

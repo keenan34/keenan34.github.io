@@ -4,7 +4,7 @@ import { person } from "../data/portfolioData.js";
 import { DRAWER_WIDTH } from "./Drawer.jsx";
 
 // Compact transit-sign controls sit beside the editorial title.
-const plate = "bg-sign text-sign-ink rounded-[3px] ring-1 ring-white/10 shadow-lg shadow-black/40";
+const plate = "bg-sign text-sign-ink rounded-[var(--radius-ui)] border border-edge";
 
 export default function Hud({ paused, onTogglePause, section, onBack, night }) {
   // Center the Back sign in the open part of the screen, beside the drawer.
@@ -14,15 +14,14 @@ export default function Hud({ paused, onTogglePause, section, onBack, night }) {
   return (
     <>
       <header hidden={!!section} className={night < 0.3 ? "river-title river-title-day" : "river-title"}>
-        <p className="river-location"><span aria-hidden="true" />{person.city}, Illinois</p>
         <h1>{person.name}</h1>
-        <p className="river-role">{person.role}</p>
+        <p className="river-role">{person.role} in {person.city}</p>
       </header>
 
       <button
         type="button"
         onClick={onTogglePause}
-        className={`absolute right-4 top-4 grid h-10 w-10 place-items-center text-sign-ink/80 transition-colors hover:text-white sm:right-6 sm:top-6 ${plate}`}
+        className={`absolute right-4 top-4 grid h-10 w-10 place-items-center transition-colors hover:text-white sm:right-6 sm:top-6 ${plate}`}
         aria-label={paused ? "Play animation" : "Pause animation"}
         title={paused ? "Play animation" : "Pause animation"}
       >

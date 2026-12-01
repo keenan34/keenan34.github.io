@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, LogOut, Pencil, Save, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
-import { Route, lineColor, stopFor } from "./ui.jsx";
 import "./referrals.css";
 
 const COMPANIES = ["IBM", "CDW", "KPMG", "Hollister", "Hexaware", "Cognizant", "Infosys", "TCS", "Wipro"];
@@ -60,11 +59,10 @@ export default function AdminApp() {
         <div className="ref-board__rule" />
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-3 px-4 pb-5 pt-5">
           <div>
-            <p className="ref-sign text-[12px] tracking-[0.12em] text-[#b9c0c4]">Keenan Jajeh · Private</p>
-            <h1 className="ref-sign mt-2 text-[28px]">Referral tracker</h1>
+            <h1 className="ref-title">Referral tracker</h1>
           </div>
           {session && (
-            <button onClick={() => supabase.auth.signOut()} className="ref-btn ref-btn--small bg-transparent text-[var(--sign-ink)] border-[#59636b] hover:bg-[#2a2a2a]">
+            <button onClick={() => supabase.auth.signOut()} className="ref-btn ref-btn--small">
               <LogOut size={16} aria-hidden /> Sign out
             </button>
           )}
@@ -87,12 +85,12 @@ function SignIn() {
     if (error) setError(`Sign in failed: ${error.message}`);
   };
   return (
-    <form onSubmit={submit} className="ref-card mx-auto mt-6 grid max-w-sm gap-3 rounded-md p-5">
-      <h2 className="text-xl font-bold">Sign in</h2>
+    <form onSubmit={submit} className="ref-card mx-auto mt-6 grid max-w-sm gap-3 p-5">
+      <h2 className="ref-h2">Sign in</h2>
       <input className={input} type="email" placeholder="Email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <input className={input} type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       <button className="ref-btn ref-btn--solid">Sign in</button>
-      {error && <p className="text-sm text-[var(--warn)] font-bold">{error}</p>}
+      {error && <p className="ref-small font-bold">{error}</p>}
     </form>
   );
 }
@@ -169,7 +167,7 @@ function Tracker() {
         {tabButton("jobs", "Jobs")}
         {tabButton("people", `People (${people.length})`)}
       </div>
-      {error && <p className="my-3 text-sm text-[var(--warn)] font-bold">{error}</p>}
+      {error && <p className="my-3 ref-small font-bold">{error}</p>}
 
       {tab === "people" ? (
         <People jobs={jobs} people={people} setPeople={setPeople}
@@ -178,9 +176,9 @@ function Tracker() {
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {Object.entries(counts).map(([label, n]) => (
-              <div key={label} className="ref-card rounded-md p-3">
-                <div className="ref-sign text-[28px]">{n}</div>
-                <div className="ref-muted mt-1 text-[13px] font-bold uppercase tracking-[0.06em]">{label}</div>
+              <div key={label}>
+                <div className="ref-title">{n}</div>
+                <div className="ref-muted ref-small">{label}</div>
               </div>
             ))}
           </div>
@@ -199,7 +197,7 @@ function Tracker() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="ref-table ref-card w-full min-w-[960px] rounded-md text-left text-[15px]">
+            <table className="ref-table w-full min-w-[960px] text-left ref-small">
               <thead className="ref-muted">
                 <tr>{["Role", "Contact", "Referred by", "Status", "Shared", "Added", "Status changed", ""].map((h) => <th key={h}>{h}</th>)}</tr>
               </thead>
@@ -238,7 +236,7 @@ function People({ jobs, people, setPeople, assignments, setAssignments, setError
 
   return (
     <>
-      <form onSubmit={add} className="mb-6 flex flex-wrap gap-3 ref-card rounded-md p-4">
+      <form onSubmit={add} className="mb-6 flex flex-wrap gap-3">
         <input className={`${input} min-w-0 flex-1`} placeholder="Person's name, e.g. Ali at Infosys" maxLength={100}
           value={name} onChange={(e) => setName(e.target.value)} required />
         <button className="ref-btn ref-btn--solid">Add person</button>
@@ -304,13 +302,13 @@ function Person({ person, jobs, assignments, setError, onChange, onDelete, onAss
   const list = [...jobs].sort((a, b) => a.company.localeCompare(b.company) || a.title.localeCompare(b.title));
 
   return (
-    <section className="ref-card rounded-md p-4">
+    <section className="ref-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">{person.name}{!person.active && <span className="ml-2 text-sm ref-muted">(link off)</span>}</h2>
-          <p className="text-sm ref-muted">{assignments.length} jobs shared, {referred} referred</p>
+          <h2 className="ref-h2">{person.name}{!person.active && <span className="ml-2 ref-small ref-muted">(link off)</span>}</h2>
+          <p className="ref-small ref-muted">{assignments.length} jobs shared, {referred} referred</p>
         </div>
-        <div className="flex flex-wrap gap-2 text-sm">
+        <div className="flex flex-wrap gap-2 ref-small">
           <button onClick={copy} className="ref-btn ref-btn--small"><Link size={16} /> {copied ? "Copied" : "Copy link"}</button>
           <button onClick={() => setOpen(!open)} className="ref-btn ref-btn--small">{open ? "Done" : "Choose jobs"}</button>
           <button onClick={rename} aria-label="Rename" className="ref-btn ref-btn--small"><Pencil size={16} /></button>
@@ -321,22 +319,22 @@ function Person({ person, jobs, assignments, setError, onChange, onDelete, onAss
       </div>
 
       {open && (
-        <ul className="mt-4 grid gap-1 border-t border-[var(--rule)] pt-3">
-          {list.length === 0 && <li className="text-sm ref-muted">Add jobs in the Jobs tab first.</li>}
+        <ul className="mt-4 grid gap-1">
+          {list.length === 0 && <li className="ref-small ref-muted">Add jobs in the Jobs tab first.</li>}
           {list.map((job) => {
             const a = assignments.find((x) => x.job === job.id);
             const hidden = !job.show_shared ? "not shared" : ["Closed", "Rejected"].includes(job.status) ? job.status : "";
             return (
               <li key={job.id}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-[var(--tile)]">
-                  <input type="checkbox" className="size-5 accent-[#141414]" checked={!!a} onChange={(e) => toggle(job, e.target.checked)} />
-                  <span className="flex-1 text-sm">
+                <label className="flex cursor-pointer items-center gap-3 rounded-[var(--radius)] px-2 py-2 hover:bg-[var(--bg)]">
+                  <input type="checkbox" className="size-5 accent-[var(--text)]" checked={!!a} onChange={(e) => toggle(job, e.target.checked)} />
+                  <span className="flex-1 ref-small">
                     <span className="font-semibold">{job.title}</span>
                     <span className="ref-muted"> · {job.company}</span>
                     {hidden && <span className="ref-muted"> (hidden: {hidden})</span>}
                   </span>
                   {a?.referred_at && (
-                    <span className="text-xs font-bold text-[var(--go)]">
+                    <span className="ref-small font-bold">
                       Referred{a.referred_by && a.referred_by !== "self" ? ` via ${a.referred_by}` : ""}, {fmt(a.referred_at)}
                     </span>
                   )}
@@ -395,7 +393,7 @@ function AddForm({ onAdded }) {
   };
 
   return (
-    <form key={formKey} onSubmit={submit} className="grid gap-3 ref-card rounded-md p-4 sm:grid-cols-2 lg:grid-cols-3">
+    <form key={formKey} onSubmit={submit} className="grid gap-3 ref-card p-4 sm:grid-cols-2 lg:grid-cols-3">
       <input className={`${input} sm:col-span-2 lg:col-span-3`} type="url" placeholder="Job URL *" required maxLength={2000}
         value={form.url} onChange={set("url")} onBlur={() => autofill(form.url)}
         onPaste={(e) => autofill(e.clipboardData.getData("text").trim())} />
@@ -406,11 +404,11 @@ function AddForm({ onAdded }) {
       <input className={input} placeholder="Referral contact" maxLength={300} value={form.contact} onChange={set("contact")} />
       <textarea className={`${input} sm:col-span-2 lg:col-span-3`} rows={2} placeholder="Private notes (never shown on the shared page)"
         maxLength={5000} value={form.notes} onChange={set("notes")} />
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 ref-small">
         <input type="checkbox" checked={form.show_shared} onChange={set("show_shared")} /> Show on shared page
       </label>
       <button className="ref-btn ref-btn--solid lg:col-start-3">Add job</button>
-      {error && <p className="text-sm text-[var(--warn)] font-bold sm:col-span-2 lg:col-span-3">{error}</p>}
+      {error && <p className="ref-small font-bold sm:col-span-2 lg:col-span-3">{error}</p>}
     </form>
   );
 }
@@ -438,7 +436,7 @@ function Row({ job, referrals, onUpdate, onDelete }) {
 
   if (edit) {
     return (
-      <tr className="border-t border-[var(--rule)] align-top">
+      <tr className="align-top">
         <td colSpan={8} className="p-2">
           <div className="grid gap-2 sm:grid-cols-3">
             <input className={`${input} sm:col-span-3`} value={edit.url} onChange={set("url")} maxLength={2000} />
@@ -448,14 +446,14 @@ function Row({ job, referrals, onUpdate, onDelete }) {
             <input className={input} value={edit.location ?? ""} onChange={set("location")} maxLength={150} placeholder="Location" />
             <input className={input} value={edit.contact ?? ""} onChange={set("contact")} maxLength={300} placeholder="Referral contact" />
             <textarea className={`${input} sm:col-span-3`} rows={2} value={edit.notes ?? ""} onChange={set("notes")} maxLength={5000} placeholder="Private notes" />
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 ref-small">
               <input type="checkbox" checked={edit.show_shared} onChange={set("show_shared")} /> Show on shared page
             </label>
             <div className="flex gap-2 sm:col-start-3">
               <button onClick={save} className="ref-btn ref-btn--small ref-btn--solid"><Save size={16} /> Save</button>
               <button onClick={() => setEdit(null)} className="ref-btn ref-btn--small"><X size={16} /> Cancel</button>
             </div>
-            {error && <p className="text-sm text-[var(--warn)] font-bold sm:col-span-3">{error}</p>}
+            {error && <p className="ref-small font-bold sm:col-span-3">{error}</p>}
           </div>
         </td>
       </tr>
@@ -463,21 +461,18 @@ function Row({ job, referrals, onUpdate, onDelete }) {
   }
 
   return (
-    <tr className="border-t border-[var(--rule)] align-top">
+    <tr className="align-top">
       <td className="p-2">
-        <span className="ref-chip" style={{ "--line": lineColor(job.company) }}>{job.company}</span>
-        <a href={job.url} target="_blank" rel="noopener noreferrer" className="mt-1 block font-bold underline-offset-2 hover:underline">{job.title}</a>
+        <span className="ref-muted">{job.company}</span>
+        <a href={job.url} target="_blank" rel="noopener noreferrer" className="block font-bold underline-offset-2 hover:underline">{job.title}</a>
         <div className="ref-muted">{[job.location, job.job_id].filter(Boolean).join(" · ")}</div>
-        {job.notes && <div className="mt-1 whitespace-pre-wrap text-xs ref-muted">{job.notes}</div>}
+        {job.notes && <div className="mt-1 whitespace-pre-wrap ref-small ref-muted">{job.notes}</div>}
       </td>
       <td className="p-2 ref-muted">{job.contact}</td>
       <td className="p-2 ref-muted">{referrals.join(", ")}</td>
+      <td className="p-2">{status}</td>
       <td className="p-2">
-        {status}
-        <div className="mt-2"><Route stop={stopFor(job.status)} color={lineColor(job.company)} compact /></div>
-      </td>
-      <td className="p-2">
-        <input type="checkbox" className="size-5 accent-[#141414]" checked={job.show_shared} onChange={(e) => onUpdate(job.id, { show_shared: e.target.checked })} aria-label="Show on shared page" />
+        <input type="checkbox" className="size-5 accent-[var(--text)]" checked={job.show_shared} onChange={(e) => onUpdate(job.id, { show_shared: e.target.checked })} aria-label="Show on shared page" />
       </td>
       <td className="p-2 ref-muted">{fmt(job.created_at)}</td>
       <td className="p-2 ref-muted">{fmt(job.status_changed_at)}</td>

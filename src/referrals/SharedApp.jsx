@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, MapPin, UserRound } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { links, person } from "../data/portfolioData.js";
-import { LinePlate, Route, lineColor } from "./ui.jsx";
+import { Route } from "./ui.jsx";
 import "./referrals.css";
 
 // Each person's code is in the link, either /r/#<code> or the older /r/<code>/.
@@ -30,12 +30,11 @@ export default function SharedApp() {
   return (
     <div className="ref">
       <header className="ref-board">
-        <div className="ref-board__rule" />
-        <div className="mx-auto max-w-xl px-4 pb-7 pt-6">
-          <p className="ref-sign text-[13px] tracking-[0.12em] text-[#b9c0c4]">{person.name} · Referral list{name ? ` for ${name}` : ""}</p>
-          <h1 className="ref-sign mt-3 text-[30px] sm:text-[38px]">Roles I'd appreciate a referral for</h1>
+        <div className="mx-auto max-w-xl px-4 pb-7 pt-7">
+          <h1 className="ref-title">{person.name}: Roles I'd appreciate a referral for</h1>
           {jobs?.length > 0 && (
-            <p className="mt-4 text-[#d6dadc]">
+            <p className="ref-muted mt-3">
+              {name && `Hi ${name}. `}
               {jobs.length} {jobs.length === 1 ? "role" : "roles"} at {companyCount} {companyCount === 1 ? "company" : "companies"}.
               {referred > 0 && ` ${referred} referred so far. Thank you.`}
             </p>
@@ -44,7 +43,7 @@ export default function SharedApp() {
       </header>
 
       <main className="mx-auto max-w-xl px-4 pb-16">
-        <div className="-mt-px grid gap-3 border-b border-[var(--rule)] py-5">
+        <div className="grid gap-3 py-6">
           <a href="/Keenan-Jajeh-Resume.pdf" download className="ref-btn ref-btn--solid">
             <Download size={20} aria-hidden /> Download my resume
           </a>
@@ -52,7 +51,7 @@ export default function SharedApp() {
             <a href={`mailto:${links.email}`} className="ref-btn"><Mail size={19} aria-hidden /> Email</a>
             <a href={links.linkedin} target="_blank" rel="noopener noreferrer" className="ref-btn"><UserRound size={19} aria-hidden /> LinkedIn</a>
           </div>
-          <p className="ref-muted text-center text-[15px]">{links.email}</p>
+          <p className="ref-muted ref-small text-center">{links.email}</p>
         </div>
 
         {error && <Notice title="This link isn't working">Ask Keenan to send you a new one.</Notice>}
@@ -64,14 +63,12 @@ export default function SharedApp() {
         )}
 
         {jobs?.length > 0 && (
-          <p className="ref-muted pb-1 pt-6 text-[15px]">
-            Open a posting to see the full description. When you refer Keenan, mark it here so he knows.
-          </p>
+          <p className="ref-muted ref-small">When you refer Keenan for a role, mark it here.</p>
         )}
 
         {Object.entries(groups).map(([company, list]) => (
-          <section key={company} className="ref-group mt-6" aria-label={company}>
-            <LinePlate company={company} count={list.length} />
+          <section key={company} className="mt-8 grid gap-3" aria-label={company}>
+            <h2 className="ref-h2">{company}</h2>
             {list.map((job) => <JobCard key={job.id} job={job} onChange={(patch) => patchJob(job.id, patch)} />)}
           </section>
         ))}
@@ -82,8 +79,8 @@ export default function SharedApp() {
 
 function Notice({ title, children }) {
   return (
-    <div className="ref-card mt-8 rounded-md p-5">
-      <p className="text-lg font-bold">{title}</p>
+    <div className="ref-card mt-2 p-5">
+      <p className="ref-h2">{title}</p>
       <p className="ref-muted mt-1">{children}</p>
     </div>
   );
@@ -145,27 +142,27 @@ function JobCard({ job, onChange }) {
 
   return (
     <article className="ref-card p-4 sm:p-5">
-      <h3 className="text-[21px] font-bold leading-snug">{job.title}</h3>
+      <h3 className="ref-h2">{job.title}</h3>
       {job.location && (
         <p className="ref-muted mt-1 flex items-center gap-1.5"><MapPin size={16} aria-hidden /> {job.location}</p>
       )}
 
       <div className="mt-5">
-        <Route stop={job.status} color={lineColor(job.company)} />
+        <Route stop={job.status} />
       </div>
       {mine && (
-        <p className="mt-3 text-[15px] font-bold text-[var(--go)]">
+        <p className="ref-small mt-3 font-bold">
           {job.referred_by === "self" ? "You referred Keenan for this role" : `Referred through ${job.referred_by}`}
         </p>
       )}
 
       {job.job_id && (
-        <button onClick={copy} className="mt-4 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-lg border border-dashed border-[#a9b1b5] bg-[var(--tile)] px-4 text-left">
+        <button onClick={copy} className="mt-4 flex min-h-[52px] w-full items-center justify-between gap-3 text-left">
           <span className="min-w-0">
-            <span className="ref-muted block text-[12px] font-bold uppercase tracking-[0.08em]">Job ID</span>
+            <span className="ref-muted ref-small block">Job ID</span>
             <span className="ref-mono block truncate">{job.job_id}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1.5 text-[15px] font-bold">
+          <span className="ref-small flex shrink-0 items-center gap-1.5 font-bold underline underline-offset-4">
             {copied ? <><Check size={17} aria-hidden /> Copied</> : <><Copy size={17} aria-hidden /> Copy</>}
           </span>
         </button>
@@ -176,13 +173,13 @@ function JobCard({ job, onChange }) {
           <ExternalLink size={18} aria-hidden /> Open posting
         </a>
         {isNew && !form && (
-          <button onClick={() => { setForm({ who: "self", name: "" }); setMessage(""); }} className="ref-btn ref-btn--go">
+          <button onClick={() => { setForm({ who: "self", name: "" }); setMessage(""); }} className="ref-btn ref-btn--accent">
             Mark as referred
           </button>
         )}
         {isNew && form && <span className="flex items-center justify-center text-center font-bold">Who referred Keenan?</span>}
         {!isNew && mine && (
-          <button onClick={undo} disabled={busy} className={`ref-btn ${confirmUndo ? "ref-btn--warn" : "ref-btn--quiet"}`}>
+          <button onClick={undo} disabled={busy} className={`ref-btn ${confirmUndo ? "ref-btn--solid" : "ref-btn--quiet"}`}>
             {confirmUndo ? "Tap again to undo" : "Undo referral"}
           </button>
         )}
@@ -190,27 +187,27 @@ function JobCard({ job, onChange }) {
       </div>
 
       {isNew && form && (
-        <div className="mt-3 grid gap-3 rounded-lg bg-[var(--tile)] p-3">
+        <div className="mt-4 grid gap-3">
           <div className="grid grid-cols-2 gap-3">
             {choice("self", "I did")}
             {choice("other", "Someone I know")}
           </div>
           {form.who === "other" && (
             <label className="grid gap-1">
-              <span className="text-[15px] font-bold">Their name <span className="ref-muted font-normal">(optional)</span></span>
+              <span className="ref-small font-bold">Their name <span className="ref-muted font-normal">(optional)</span></span>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100}
-                autoComplete="off" className="ref-field min-h-[52px] text-[17px]" />
+                autoComplete="off" className="ref-field min-h-[52px]" />
             </label>
           )}
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => setForm(null)} className="ref-btn ref-btn--quiet">Cancel</button>
-            <button onClick={confirmReferral} disabled={busy} className="ref-btn ref-btn--go">
+            <button onClick={confirmReferral} disabled={busy} className="ref-btn ref-btn--accent">
               {busy ? "Saving..." : "Confirm"}
             </button>
           </div>
         </div>
       )}
-      {message && <p className="mt-3 text-[15px] font-bold" role="status">{message}</p>}
+      {message && <p className="ref-small mt-3 font-bold" role="status">{message}</p>}
     </article>
   );
 }
