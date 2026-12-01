@@ -2,17 +2,12 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Mail, MapPin, UserRound } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { links, person } from "../data/portfolioData.js";
+import { LinePlate, Route, lineColor } from "./ui.jsx";
+import "./referrals.css";
 
 // Each person's code is in the link, either /r/#<code> or the older /r/<code>/.
 // Supabase checks it before returning anything.
 const slug = location.hash.slice(1) || location.pathname.split("/").filter(Boolean)[1] || "";
-
-const BADGE = {
-  New: "bg-white/10 text-ink",
-  Referred: "bg-line-green text-white",
-  Applied: "bg-line-blue text-white",
-  Interviewing: "bg-line-purple text-white",
-};
 
 export default function SharedApp() {
   const [jobs, setJobs] = useState(null);
@@ -28,47 +23,68 @@ export default function SharedApp() {
   const groups = {};
   for (const j of jobs ?? []) (groups[j.company] ??= []).push(j);
   const patchJob = (id, patch) => setJobs((all) => all.map((j) => (j.id === id ? { ...j, ...patch } : j)));
+  const name = jobs?.[0]?.person_name;
+  const referred = (jobs ?? []).filter((j) => j.referred_by).length;
+  const companyCount = Object.keys(groups).length;
 
   return (
-    <div className="h-full overflow-y-auto">
-      <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
-        <header className="mb-8">
-          <h1 className="font-display text-2xl font-bold leading-tight sm:text-3xl">
-            {person.name}: Roles I'd appreciate a referral for
-          </h1>
-          <p className="mt-3 text-mist">Thank you for helping{jobs?.[0]?.person_name ? `, ${jobs[0].person_name}` : ""}. Tap a role to open the posting, or copy its job ID.</p>
-          <div className="mt-5 grid gap-3">
-            <a href="/Keenan-Jajeh-Resume.pdf" download
-              className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-sign-ink px-4 font-semibold text-sign">
-              <Download size={20} /> Download my resume
-            </a>
-            <div className="grid grid-cols-2 gap-3">
-              <a href={`mailto:${links.email}`}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-white/20 px-3 text-sm">
-                <Mail size={18} /> Email
-              </a>
-              <a href={links.linkedin} target="_blank" rel="noopener noreferrer"
-                className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-white/20 px-3 text-sm">
-                <UserRound size={18} /> LinkedIn
-              </a>
-            </div>
-            <p className="text-center text-sm text-mist">{links.email}</p>
-          </div>
-        </header>
+    <div className="ref">
+      <header className="ref-board">
+        <div className="ref-board__rule" />
+        <div className="mx-auto max-w-xl px-4 pb-7 pt-6">
+          <p className="ref-sign text-[13px] tracking-[0.12em] text-[#b9c0c4]">{person.name} · Referral list{name ? ` for ${name}` : ""}</p>
+          <h1 className="ref-sign mt-3 text-[30px] sm:text-[38px]">Roles I'd appreciate a referral for</h1>
+          {jobs?.length > 0 && (
+            <p className="mt-4 text-[#d6dadc]">
+              {jobs.length} {jobs.length === 1 ? "role" : "roles"} at {companyCount} {companyCount === 1 ? "company" : "companies"}.
+              {referred > 0 && ` ${referred} referred so far. Thank you.`}
+            </p>
+          )}
+        </div>
+      </header>
 
-        {error && <p className="text-mist">This link isn't working right now. Please let Keenan know.</p>}
-        {!error && jobs === null && <p className="text-mist">Loading roles...</p>}
-        {jobs?.length === 0 && <p className="text-mist">No open roles right now. Thank you for checking.</p>}
+      <main className="mx-auto max-w-xl px-4 pb-16">
+        <div className="-mt-px grid gap-3 border-b border-[var(--rule)] py-5">
+          <a href="/Keenan-Jajeh-Resume.pdf" download className="ref-btn ref-btn--solid">
+            <Download size={20} aria-hidden /> Download my resume
+          </a>
+          <div className="grid grid-cols-2 gap-3">
+            <a href={`mailto:${links.email}`} className="ref-btn"><Mail size={19} aria-hidden /> Email</a>
+            <a href={links.linkedin} target="_blank" rel="noopener noreferrer" className="ref-btn"><UserRound size={19} aria-hidden /> LinkedIn</a>
+          </div>
+          <p className="ref-muted text-center text-[15px]">{links.email}</p>
+        </div>
+
+        {error && <Notice title="This link isn't working">Ask Keenan to send you a new one.</Notice>}
+        {!error && jobs === null && <p className="ref-muted py-10 text-center">Loading roles...</p>}
+        {jobs?.length === 0 && (
+          <Notice title={slug ? "No roles on your list right now" : "This link is missing its code"}>
+            {slug ? "Keenan will add roles here as he finds them." : "Ask Keenan to send you the full link."}
+          </Notice>
+        )}
+
+        {jobs?.length > 0 && (
+          <p className="ref-muted pb-1 pt-6 text-[15px]">
+            Open a posting to see the full description. When you refer Keenan, mark it here so he knows.
+          </p>
+        )}
 
         {Object.entries(groups).map(([company, list]) => (
-          <section key={company} className="mb-8">
-            <h2 className="mb-3 border-b border-white/15 pb-2 font-display text-xl font-bold">{company}</h2>
-            <div className="grid gap-4">
-              {list.map((job) => <JobCard key={job.id} job={job} onChange={(patch) => patchJob(job.id, patch)} />)}
-            </div>
+          <section key={company} className="ref-group mt-6" aria-label={company}>
+            <LinePlate company={company} count={list.length} />
+            {list.map((job) => <JobCard key={job.id} job={job} onChange={(patch) => patchJob(job.id, patch)} />)}
           </section>
         ))}
       </main>
+    </div>
+  );
+}
+
+function Notice({ title, children }) {
+  return (
+    <div className="ref-card mt-8 rounded-md p-5">
+      <p className="text-lg font-bold">{title}</p>
+      <p className="ref-muted mt-1">{children}</p>
     </div>
   );
 }
@@ -81,6 +97,8 @@ function JobCard({ job, onChange }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const safeUrl = /^https?:\/\//i.test(job.url) ? job.url : undefined;
+  const isNew = job.status === "New";
+  const mine = job.status === "Referred" && job.referred_by;
 
   const copy = async () => {
     try {
@@ -97,8 +115,8 @@ function JobCard({ job, onChange }) {
     if (!error && data === "ok") {
       onOk();
       setMessage(okMessage);
-    } else if (data === "rate_limited") setMessage("Too many changes for now. Please try again in a few minutes.");
-    else setMessage("That didn't go through. Please try again later.");
+    } else if (data === "rate_limited") setMessage("Too many changes on this role. Try again in 10 minutes.");
+    else setMessage("That didn't save. Check your connection and try again.");
   };
 
   const confirmReferral = () => {
@@ -106,7 +124,7 @@ function JobCard({ job, onChange }) {
     call("mark_referred", { by }, () => {
       onChange({ status: "Referred", referred_by: by });
       setForm(null);
-    }, "Thank you! Marked as referred.");
+    }, "Marked as referred. Thank you!");
   };
 
   const undo = () => {
@@ -119,83 +137,80 @@ function JobCard({ job, onChange }) {
     call("undo_referred", {}, () => onChange({ status: "New", referred_by: null }), "Referral removed.");
   };
 
-  const referredLine = job.status === "Referred" && job.referred_by
-    && (job.referred_by === "self" ? "You referred this" : `Referred through ${job.referred_by}`);
   const choice = (who, label) => (
-    <button type="button" onClick={() => setForm({ ...form, who })} aria-pressed={form?.who === who}
-      className={`min-h-12 rounded-lg px-3 font-semibold ${form?.who === who ? "bg-sign-ink text-sign" : "border border-white/25"}`}>
+    <button type="button" onClick={() => setForm({ ...form, who })} aria-pressed={form?.who === who} className="ref-btn">
       {label}
     </button>
   );
 
   return (
-    <article className="rounded-xl border border-white/15 bg-sign p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg font-semibold leading-snug">{job.title}</h3>
-        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${BADGE[job.status] ?? BADGE.New}`}>
-          {job.status}
-        </span>
+    <article className="ref-card p-4 sm:p-5">
+      <h3 className="text-[21px] font-bold leading-snug">{job.title}</h3>
+      {job.location && (
+        <p className="ref-muted mt-1 flex items-center gap-1.5"><MapPin size={16} aria-hidden /> {job.location}</p>
+      )}
+
+      <div className="mt-5">
+        <Route stop={job.status} color={lineColor(job.company)} />
       </div>
-      <p className="mt-1 text-mist">{job.company}</p>
-      {job.location && <p className="mt-1 flex items-center gap-1 text-sm text-mist"><MapPin size={14} /> {job.location}</p>}
+      {mine && (
+        <p className="mt-3 text-[15px] font-bold text-[var(--go)]">
+          {job.referred_by === "self" ? "You referred Keenan for this role" : `Referred through ${job.referred_by}`}
+        </p>
+      )}
 
       {job.job_id && (
-        <button onClick={copy}
-          className="mt-3 flex min-h-12 w-full items-center justify-between rounded-lg bg-white/5 px-4 text-left">
-          <span className="text-sm"><span className="text-mist">Job ID </span><span className="font-mono">{job.job_id}</span></span>
-          <span className="flex items-center gap-1 text-sm">{copied ? <><Check size={16} /> Copied</> : <><Copy size={16} /> Copy</>}</span>
+        <button onClick={copy} className="mt-4 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-lg border border-dashed border-[#a9b1b5] bg-[var(--tile)] px-4 text-left">
+          <span className="min-w-0">
+            <span className="ref-muted block text-[12px] font-bold uppercase tracking-[0.08em]">Job ID</span>
+            <span className="ref-mono block truncate">{job.job_id}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 text-[15px] font-bold">
+            {copied ? <><Check size={17} aria-hidden /> Copied</> : <><Copy size={17} aria-hidden /> Copy</>}
+          </span>
         </button>
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <a href={safeUrl} target="_blank" rel="noopener noreferrer"
-          className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-sign-ink px-3 font-semibold text-sign">
-          <ExternalLink size={18} /> Open posting
+        <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="ref-btn ref-btn--solid">
+          <ExternalLink size={18} aria-hidden /> Open posting
         </a>
-        {job.status === "New" && !form && (
-          <button onClick={() => { setForm({ who: "self", name: "" }); setMessage(""); }}
-            className="min-h-12 rounded-lg border border-white/25 px-3 font-semibold">
+        {isNew && !form && (
+          <button onClick={() => { setForm({ who: "self", name: "" }); setMessage(""); }} className="ref-btn ref-btn--go">
             Mark as referred
           </button>
         )}
-        {job.status === "New" && form && (
-          <span className="flex min-h-12 items-center justify-center text-sm text-mist">Who referred Keenan?</span>
+        {isNew && form && <span className="flex items-center justify-center text-center font-bold">Who referred Keenan?</span>}
+        {!isNew && mine && (
+          <button onClick={undo} disabled={busy} className={`ref-btn ${confirmUndo ? "ref-btn--warn" : "ref-btn--quiet"}`}>
+            {confirmUndo ? "Tap again to undo" : "Undo referral"}
+          </button>
         )}
-        {job.status !== "New" && (
-          job.status === "Referred" && job.referred_by ? (
-            <button onClick={undo} disabled={busy}
-              className={`min-h-12 rounded-lg px-3 font-semibold ${confirmUndo ? "bg-line-orange text-white" : "border border-white/25"}`}>
-              {confirmUndo ? "Tap again to undo" : "Undo referral"}
-            </button>
-          ) : (
-            <span className="flex min-h-12 items-center justify-center text-sm text-mist">{job.status}</span>
-          )
-        )}
+        {!isNew && !mine && <span className="ref-muted flex items-center justify-center font-bold">{job.status}</span>}
       </div>
 
-      {referredLine && <p className="mt-2 text-sm text-mist">{referredLine}</p>}
-
-      {job.status === "New" && form && (
-        <div className="mt-3 grid gap-3 rounded-lg bg-white/5 p-3">
+      {isNew && form && (
+        <div className="mt-3 grid gap-3 rounded-lg bg-[var(--tile)] p-3">
           <div className="grid grid-cols-2 gap-3">
             {choice("self", "I did")}
             {choice("other", "Someone I know")}
           </div>
           {form.who === "other" && (
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100}
-              placeholder="Their name (optional)" autoComplete="off"
-              className="min-h-12 rounded-lg border border-white/20 bg-night px-3 text-base text-ink" />
+            <label className="grid gap-1">
+              <span className="text-[15px] font-bold">Their name <span className="ref-muted font-normal">(optional)</span></span>
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100}
+                autoComplete="off" className="ref-field min-h-[52px] text-[17px]" />
+            </label>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => setForm(null)} className="min-h-12 rounded-lg border border-white/25 px-3">Cancel</button>
-            <button onClick={confirmReferral} disabled={busy}
-              className="min-h-12 rounded-lg bg-line-green px-3 font-semibold text-white">
+            <button onClick={() => setForm(null)} className="ref-btn ref-btn--quiet">Cancel</button>
+            <button onClick={confirmReferral} disabled={busy} className="ref-btn ref-btn--go">
               {busy ? "Saving..." : "Confirm"}
             </button>
           </div>
         </div>
       )}
-      {message && <p className="mt-2 text-sm text-mist" role="status">{message}</p>}
+      {message && <p className="mt-3 text-[15px] font-bold" role="status">{message}</p>}
     </article>
   );
 }
