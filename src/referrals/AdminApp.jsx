@@ -55,7 +55,7 @@ export default function AdminApp() {
   }, []);
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto [color-scheme:dark] [&_option]:bg-night [&_option]:text-ink">
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-8">
         {session === undefined ? null : session ? <Tracker /> : <SignIn />}
       </main>
@@ -245,7 +245,7 @@ function AddForm({ onAdded }) {
       <input className={input} placeholder="Location" maxLength={150} value={form.location} onChange={set("location")} />
       <input className={input} placeholder="Referral contact" maxLength={300} value={form.contact} onChange={set("contact")} />
       <select className={input} value={form.priority} onChange={set("priority")}>
-        {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+        {PRIORITIES.map((p) => <option key={p} value={p}>Priority: {p}</option>)}
       </select>
       <textarea className={`${input} sm:col-span-2 lg:col-span-3`} rows={2} placeholder="Private notes (never shown on the shared page)"
         maxLength={5000} value={form.notes} onChange={set("notes")} />
@@ -291,7 +291,7 @@ function Row({ job, onUpdate, onDelete }) {
             <input className={input} value={edit.location ?? ""} onChange={set("location")} maxLength={150} placeholder="Location" />
             <input className={input} value={edit.contact ?? ""} onChange={set("contact")} maxLength={300} placeholder="Referral contact" />
             <select className={input} value={edit.priority} onChange={set("priority")}>
-              {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+              {PRIORITIES.map((p) => <option key={p} value={p}>Priority: {p}</option>)}
             </select>
             <textarea className={`${input} sm:col-span-3`} rows={2} value={edit.notes ?? ""} onChange={set("notes")} maxLength={5000} placeholder="Private notes" />
             <label className="flex items-center gap-2 text-sm">
