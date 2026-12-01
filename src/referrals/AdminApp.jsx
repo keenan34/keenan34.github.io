@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase.js";
 import "./referrals.css";
 
 const COMPANIES = ["IBM", "CDW", "KPMG", "Hollister", "Hexaware", "Cognizant", "Infosys", "TCS", "Wipro"];
-const STATUSES = ["Not sent", "Sent to uncle", "Referred", "Applied", "Interviewing", "Offer", "Rejected", "Closed"];
+const STATUSES = ["Not sent", "Sent", "Referred", "Applied", "Interviewing", "Offer", "Rejected", "Closed"];
 const LIMITS = { url: 2000, company: 100, title: 200, job_id: 100, location: 150, contact: 300, notes: 5000 };
 const EMPTY = { url: "", company: "", title: "", job_id: "", location: "", contact: "", notes: "", show_shared: true };
 
@@ -119,7 +119,7 @@ function Tracker() {
 
   const counts = {
     Total: jobs.length,
-    Sent: jobs.filter((j) => j.status === "Sent to uncle").length,
+    Sent: jobs.filter((j) => j.status === "Sent").length,
     Referred: jobs.filter((j) => j.status === "Referred").length,
     Applied: jobs.filter((j) => j.status === "Applied").length,
     Interviewing: jobs.filter((j) => j.status === "Interviewing").length,
@@ -183,7 +183,7 @@ function Tracker() {
             ))}
           </div>
 
-          <AddForm onAdded={(job) => setJobs((all) => [job, ...all])} />
+          <AddForm people={people} onAdded={(job) => setJobs((all) => [job, ...all])} />
 
           <div className="my-4 flex flex-wrap gap-3">
             <select className={`${input} w-auto`} value={filter.company} onChange={(e) => setFilter({ ...filter, company: e.target.value })}>
@@ -203,7 +203,7 @@ function Tracker() {
               </thead>
               <tbody>
                 {visible.map((job) => (
-                  <Row key={job.id} job={job} referrals={referralsFor(job.id)} onUpdate={update} onDelete={remove} />
+                  <Row key={job.id} job={job} people={people} referrals={referralsFor(job.id)} onUpdate={update} onDelete={remove} />
                 ))}
               </tbody>
             </table>
@@ -348,27 +348,33 @@ function Person({ person, jobs, assignments, setError, onChange, onDelete, onAss
   );
 }
 
-function CompanyField({ value, onChange }) {
-  const other = value !== "" && !COMPANIES.includes(value);
-  const [custom, setCustom] = useState(other);
+// A dropdown of known values with an "Other..." choice that opens a text box.
+function PickField({ options, value, onChange, empty, other, maxLength }) {
+  const typed = value !== "" && !options.includes(value);
+  const [custom, setCustom] = useState(typed);
   return (
     <div className="grid gap-2">
-      <select className={input} value={custom || other ? "__other" : value}
+      <select className={input} value={custom || typed ? "__other" : value}
         onChange={(e) => {
           const v = e.target.value;
           setCustom(v === "__other");
           onChange(v === "__other" ? "" : v);
         }}>
-        <option value="">Company *</option>
-        {COMPANIES.map((c) => <option key={c}>{c}</option>)}
+        <option value="">{empty}</option>
+        {options.map((o) => <option key={o}>{o}</option>)}
         <option value="__other">Other...</option>
       </select>
-      {(custom || other) && <input className={input} placeholder="Company name" maxLength={100} value={value} onChange={(e) => onChange(e.target.value)} />}
+      {(custom || typed) && <input className={input} placeholder={other} maxLength={maxLength} value={value} onChange={(e) => onChange(e.target.value)} />}
     </div>
   );
 }
 
-function AddForm({ onAdded }) {
+const CompanyField = (props) => <PickField {...props} options={COMPANIES} empty="Company *" other="Company name" maxLength={100} />;
+const ContactField = ({ people, ...props }) => (
+  <PickField {...props} options={people.map((p) => p.name)} empty="Referral contact" other="Who is referring you" maxLength={300} />
+);
+
+function AddForm({ people, onAdded }) {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
   const [formKey, setFormKey] = useState(0);
@@ -401,7 +407,7 @@ function AddForm({ onAdded }) {
       <input className={input} placeholder="Job title *" required maxLength={200} value={form.title} onChange={set("title")} />
       <input className={input} placeholder="Job ID / Req ID" maxLength={100} value={form.job_id} onChange={set("job_id")} />
       <input className={input} placeholder="Location" maxLength={150} value={form.location} onChange={set("location")} />
-      <input className={input} placeholder="Referral contact" maxLength={300} value={form.contact} onChange={set("contact")} />
+      <ContactField people={people} value={form.contact} onChange={(v) => setForm((f) => ({ ...f, contact: v }))} />
       <textarea className={`${input} sm:col-span-2 lg:col-span-3`} rows={2} placeholder="Private notes (never shown on the shared page)"
         maxLength={5000} value={form.notes} onChange={set("notes")} />
       <label className="flex items-center gap-2 ref-small">
@@ -413,7 +419,7 @@ function AddForm({ onAdded }) {
   );
 }
 
-function Row({ job, referrals, onUpdate, onDelete }) {
+function Row({ job, people, referrals, onUpdate, onDelete }) {
   const [edit, setEdit] = useState(null);
   const [error, setError] = useState("");
   const set = (k) => (e) => setEdit((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
@@ -430,7 +436,7 @@ function Row({ job, referrals, onUpdate, onDelete }) {
 
   const status = (
     <select className={`${input} w-auto`} value={job.status} onChange={(e) => onUpdate(job.id, { status: e.target.value })}>
-      {STATUSES.map((s) => <option key={s}>{s}</option>)}
+      {STATUSES.map((s) => <option key={s} value={s}>{s === "Sent" && job.contact ? `Sent to ${job.contact}` : s}</option>)}
     </select>
   );
 
@@ -444,7 +450,7 @@ function Row({ job, referrals, onUpdate, onDelete }) {
             <input className={input} value={edit.title} onChange={set("title")} maxLength={200} placeholder="Job title" />
             <input className={input} value={edit.job_id ?? ""} onChange={set("job_id")} maxLength={100} placeholder="Job ID" />
             <input className={input} value={edit.location ?? ""} onChange={set("location")} maxLength={150} placeholder="Location" />
-            <input className={input} value={edit.contact ?? ""} onChange={set("contact")} maxLength={300} placeholder="Referral contact" />
+            <ContactField people={people} value={edit.contact ?? ""} onChange={(v) => setEdit((f) => ({ ...f, contact: v }))} />
             <textarea className={`${input} sm:col-span-3`} rows={2} value={edit.notes ?? ""} onChange={set("notes")} maxLength={5000} placeholder="Private notes" />
             <label className="flex items-center gap-2 ref-small">
               <input type="checkbox" checked={edit.show_shared} onChange={set("show_shared")} /> Show on shared page
