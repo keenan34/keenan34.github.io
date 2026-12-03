@@ -11,7 +11,7 @@ export const person = {
     "I build web apps end to end, from React front ends to Node, Go and Python services on PostgreSQL. I also build AI into products: LLM scoring, embeddings, and agents that fill out real forms. Give me a problem and I’ll find a way to build it.",
   about: [
     "I’m a software developer from Chicago. Most of what I build sits across the whole stack: a database schema I’ve thought hard about, an API that does what it says, and an interface that feels natural to use. I care about clear code that someone else can maintain.",
-    "I use AI tools every day, and the job agent in my group portal is where I’ve pushed LLMs and embeddings furthest.",
+    "I use AI tools every day, and the job agent in my multi-app platform is where I’ve pushed LLMs and embeddings furthest.",
     "Outside of work I do photography and videography, build PCs, and look for anything in sports that can be counted. That last one keeps turning into projects.",
   ],
   openTo: "Open to full-stack and software engineering roles, in Chicago or remote.",
@@ -25,6 +25,27 @@ export const links = {
 };
 
 export const projects = [
+  {
+    name: "Multi-App Social Platform",
+    pitch:
+      "A members-only platform for my friend group that I designed, built and run myself: one login, one Go server and one PostgreSQL database behind nine apps, with 45 member accounts.",
+    links: [{ label: "Source (public showcase)", href: "https://github.com/keenan34/multi-app-platform" }],
+    points: [
+      "Each app is its own React bundle. The Go binary embeds them all and sends each link to the app that owns it.",
+      "Shared pieces across apps: sessions, roles and admin approval, profile photos, notifications, comment threads.",
+      "128 versioned SQL migrations and 500+ Go tests. CI runs the tests, builds a Docker image and deploys to Cloud Run, with migrations against Cloud SQL.",
+    ],
+    apps: [
+      { name: "Jobs", text: "An AI job agent. It reads ~490 companies’ boards on Greenhouse, Lever, Ashby and Workday on a schedule, ranks listings for each member with Voyage embeddings and Claude scoring, drafts answers to application questions, and fills out the forms from a Playwright desktop agent or a Chrome/Firefox extension. Nothing is submitted without the member’s say-so." },
+      { name: "Fantasy", text: "The league hub: power rankings, weekly matchups, team pages, NFL and NBA player pages, a parlay center, surveys, and a live draft room. A deal-or-no-deal game sets the draft order." },
+      { name: "Game analyzer", text: "Pregame NFL breakdowns built from nflverse play-by-play (EPA, success rate, explosive plays), depth charts, injuries and National Weather Service forecasts, with every source tracked." },
+      { name: "Movie Club", text: "Members take turns picking the movie: OMDb search, a nomination pool, 0–10 ratings and reviews, watch tracking, admin controls, and a self-hosted Stremio client." },
+      { name: "Workouts", text: "Plans, today’s session with set tracking, history, and bodyweight charts. Mobile-first with accessible charts." },
+      { name: "Games", text: "Tier lists with a shared feed, daily crosswords, a Street View geography guesser, quizbowl, Word Otaku, and a graph editor." },
+      { name: "Timeline, Yearbook & Albums", text: "The group’s history from 1997 to now, with member-submitted events, photos and comment threads, a page-turning yearbook, and shared photo albums." },
+    ],
+    stack: ["Go", "PostgreSQL", "React", "TypeScript", "Docker", "GCP Cloud Run", "Claude API", "Voyage", "Playwright"],
+  },
   {
     name: "Ripple",
     pitch: "Alternate sports history: change one moment and see how the seasons after it play out.",
@@ -59,27 +80,6 @@ export const projects = [
     ],
     stack: ["Python", "LightGBM", "Pandas", "Flask", "React", "Docker"],
   },
-  {
-    name: "Private group portal",
-    pitch:
-      "A members-only site for my friend group that I designed, built and run myself. One login, one Go server and one PostgreSQL database sit behind seven apps.",
-    links: [],
-    points: [
-      "Each app is its own React bundle. The Go binary embeds them all and sends each link to the app that owns it.",
-      "Shared pieces across apps: sessions, roles and admin approval, profile photos, notifications, comment threads.",
-      "CI runs the tests, builds a Docker image and deploys to Cloud Run. Migrations run against Cloud SQL.",
-    ],
-    apps: [
-      { name: "Jobs", text: "An AI job agent. It pulls listings from 360+ Greenhouse, Lever and Ashby boards every 15 minutes, ranks them for each member with Voyage embeddings and Claude scoring, drafts answers to application questions, and fills out the forms from a Chrome/Firefox extension. Nothing is submitted without the member’s say-so." },
-      { name: "Fantasy", text: "The league hub: power rankings, weekly matchups, team pages, NFL and NBA player pages, surveys, and a live draft room. A deal-or-no-deal game sets the draft order." },
-      { name: "Game analyzer", text: "Pregame NFL breakdowns built from nflverse play-by-play (EPA, success rate, explosive plays), depth charts, injuries and National Weather Service forecasts, with every source tracked." },
-      { name: "Movie Club", text: "Members take turns picking the movie: OMDb search, a nomination pool, 0–10 ratings and reviews, watch tracking, admin controls, and a self-hosted Stremio client." },
-      { name: "Workouts", text: "Plans, today’s session with set tracking, history, and bodyweight charts. Mobile-first with accessible charts." },
-      { name: "Games", text: "Tier lists with a shared feed, crosswords, a Street View geography guesser, quizzes with leaderboards, and a graph editor." },
-      { name: "Timeline & Yearbook", text: "The group’s history from 1997 to now, with member-submitted events, photos and comment threads, plus a page-turning yearbook." },
-    ],
-    stack: ["Go", "PostgreSQL", "React", "TypeScript", "Docker", "GCP Cloud Run", "Claude API", "Voyage"],
-  },
 ];
 
 export const experience = [
@@ -88,6 +88,7 @@ export const experience = [
     title: "Software Engineer",
     when: "Jan 2025 – present",
     points: [
+      "Build and ship custom websites and web apps for clients, from requirements through deployment.",
       "Built and ran the registration and payment platform for a national convention of 40,000+ attendees, covering online and on-site sign-up.",
       "Kept the AWS-hosted checkout up through a three-day, high-traffic event.",
       "Built REST APIs and third-party integrations on PostgreSQL schemas designed for high-volume attendee and transaction data, and integrated PCI-DSS-compliant payment gateways.",
@@ -107,6 +108,6 @@ export const skills = [
   { group: "Front end", items: "React, Next.js, Tailwind, Three.js, D3.js, HTML/CSS" },
   { group: "Back end", items: "Node.js, Express, Go, REST APIs, JWT auth, Socket.IO" },
   { group: "Data", items: "PostgreSQL, MySQL, MongoDB, Supabase, Pandas, NumPy, LightGBM" },
-  { group: "Cloud", items: "AWS (EC2, S3, RDS), GCP Cloud Run, Docker, CI/CD, Linux" },
-  { group: "AI", items: "LLM integration (Claude API), embeddings and semantic search, AI agents and browser automation, in-browser models (WebLLM)" },
+  { group: "Cloud", items: "AWS (EC2, S3, RDS), GCP (Cloud Run, Cloud SQL, Cloud Scheduler), Docker, CI/CD, Linux" },
+  { group: "AI", items: "LLM integration (Claude API), embeddings and semantic search, AI agents and browser automation (Playwright), in-browser models (WebLLM)" },
 ];
