@@ -26,6 +26,24 @@ export const links = {
 
 export const projects = [
   {
+    name: "AI Job Agent",
+    pitch: "A personalized job search tool that ranks openings across roughly 490 company boards and helps members apply.",
+    links: [{ label: "Platform showcase", href: "https://github.com/keenan34/multi-app-platform" }],
+    points: ["Retrieves listings from Greenhouse, Lever, Ashby and Workday, then ranks matches with Voyage embeddings and Claude.", "Drafts application answers and fills forms locally through Playwright or a browser extension. Members review before submitting."],
+    stack: ["Go", "PostgreSQL", "Voyage", "Claude", "Playwright"],
+  },
+  {
+    name: "BlitzWatch",
+    pitch: "Predicts whether an NFL defense will blitz, using only what's known before the snap.",
+    links: [{ label: "Source", href: "https://github.com/keenan34/BlitzWatch" }],
+    points: [
+      "A LightGBM model trained on 121,340 pass plays (2018–2023) from nflverse, graded on a held-out 2023 season: 0.685 ROC-AUC against a 0.659 baseline.",
+      "Rebuilt after finding the first version leaked post-snap data into its features. The honest model scores lower and actually predicts.",
+      "A Flask API serves predictions to a React and Tailwind front end, with 19 tests covering the label logic, a leakage guard and the API.",
+    ],
+    stack: ["Python", "LightGBM", "Pandas", "Flask", "React", "Docker"],
+  },
+  {
     name: "Multi-App Social Platform",
     pitch:
       "A members-only platform for my friend group that I designed, built and run myself: one login, one Go server and one PostgreSQL database behind nine apps, with 45 member accounts.",
@@ -36,7 +54,6 @@ export const projects = [
       "128 versioned SQL migrations and 500+ Go tests. CI runs the tests, builds a Docker image and deploys to Cloud Run, with migrations against Cloud SQL.",
     ],
     apps: [
-      { name: "Jobs", text: "An AI job agent. It reads ~490 companies’ boards on Greenhouse, Lever, Ashby and Workday on a schedule, ranks listings for each member with Voyage embeddings and Claude scoring, drafts answers to application questions, and fills out the forms from a Playwright desktop agent or a Chrome/Firefox extension. Nothing is submitted without the member’s say-so." },
       { name: "Fantasy", text: "The league hub: power rankings, weekly matchups, team pages, NFL and NBA player pages, a parlay center, surveys, and a live draft room. A deal-or-no-deal game sets the draft order." },
       { name: "Game analyzer", text: "Pregame NFL breakdowns built from nflverse play-by-play (EPA, success rate, explosive plays), depth charts, injuries and National Weather Service forecasts, with every source tracked." },
       { name: "Movie Club", text: "Members take turns picking the movie: OMDb search, a nomination pool, 0–10 ratings and reviews, watch tracking, admin controls, and a self-hosted Stremio client." },
@@ -69,17 +86,7 @@ export const projects = [
     ],
     stack: ["React", "Node.js", "Express", "PostgreSQL", "Socket.IO"],
   },
-  {
-    name: "BlitzWatch",
-    pitch: "Predicts whether an NFL defense will blitz, using only what's known before the snap.",
-    links: [{ label: "Source", href: "https://github.com/keenan34/BlitzWatch" }],
-    points: [
-      "A LightGBM model trained on 121,340 pass plays (2018–2023) from nflverse, graded on a held-out 2023 season: 0.685 ROC-AUC against a 0.659 baseline.",
-      "Rebuilt after finding the first version leaked post-snap data into its features. The honest model scores lower and actually predicts.",
-      "A Flask API serves predictions to a React and Tailwind front end, with 19 tests covering the label logic, a leakage guard and the API.",
-    ],
-    stack: ["Python", "LightGBM", "Pandas", "Flask", "React", "Docker"],
-  },
+
 ];
 
 export const experience = [
