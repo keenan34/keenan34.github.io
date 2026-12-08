@@ -18,6 +18,7 @@ export const person = {
 };
 
 export const links = {
+  booking: "https://calendly.com/kjajeh34/30min",
   resume: "./Keenan-Jajeh-Resume.pdf",
   github: "https://github.com/keenan34",
   linkedin: "https://www.linkedin.com/in/keenan-jajeh",

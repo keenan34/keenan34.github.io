@@ -8,6 +8,7 @@ export const setHover = (id, on) => { const el = elements.get(id); if (el) el.da
 
 // Each label is a small sign plate; the marker is the 'L' line color it belongs to.
 const LABELS = [
+  ["meet", "Meet with Keenan", "bg-amber-500"],
   ["projects", "Projects", "bg-line-green"],
   ["about", "About", "bg-line-blue"],
 ];

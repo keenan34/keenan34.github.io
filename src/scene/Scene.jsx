@@ -84,7 +84,7 @@ export default function Scene({ view, onOpen, onClose, paused }) {
       <group>
           <Island paused={paused} night={night} />
           <RiverfrontBlocks night={night} />
-          <Tower />
+          <Tower onOpen={() => onOpen("meet")} />
           <ParkProps />
           <ChicagoProps paused={paused} onAbout={() => onOpen("about")} />
           <Bean night={night} onOpen={() => onOpen("about")} />

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
+import Hotspot from "./Hotspot.jsx";
 import Glow from "./Glow.jsx";
 import { useFrame } from "@react-three/fiber";
 import { sky, mix } from "./timeOfDay.js";
@@ -82,7 +83,7 @@ function Antenna({ position, height }) {
   );
 }
 
-export default function Tower() {
+export default function Tower({ onOpen }) {
   const materials = useTubeMaterials();
   useFrame(() => {
     const k = mix(0.3, 1.3, sky.night);
@@ -91,7 +92,7 @@ export default function Tower() {
   const top = 108 * FLOOR;
 
   return (
-    <group position={[TOWER.x, TOWER.base, TOWER.z]}>
+    <Hotspot id="meet" onOpen={onOpen} position={[TOWER.x, TOWER.base, TOWER.z]} labelOffset={[0, 10, 0]}>
       {/* Lobby podium with a lit ground floor. */}
       <mesh position={[0, 0.3, 0]}>
         <boxGeometry args={[3.5, 0.6, 3.5]} />
@@ -123,6 +124,6 @@ export default function Tower() {
       {/* The twin antennas on the two 108-floor tubes. */}
       <Antenna position={[0.1, top, -0.9]} height={2.3} />
       <Antenna position={[0.1, top, 0.1]} height={2.0} />
-    </group>
+    </Hotspot>
   );
 }

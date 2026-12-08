@@ -28,6 +28,7 @@ export default function Hud({ paused, onTogglePause, section, onBack, night }) {
         {paused ? <Play size={16} /> : <Pause size={16} />}
       </button>
 
+      {!section && <a href="#meet" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-sign focus:text-sign-ink">Meet with Keenan</a>}
       {!section && <p className="river-hint">Drag to explore</p>}
 
       <AnimatePresence>

@@ -3,6 +3,7 @@ import { AnimatePresence } from "framer-motion";
 import Hud from "./ui/Hud.jsx";
 import Drawer from "./ui/Drawer.jsx";
 import ProjectsPanel from "./ui/ProjectsPanel.jsx";
+import MeetingPanel from "./ui/MeetingPanel.jsx";
 import AboutPanel from "./ui/AboutPanel.jsx";
 import PlainPortfolio from "./ui/PlainPortfolio.jsx";
 import { LabelLayer } from "./scene/labels.jsx";
@@ -18,6 +19,7 @@ const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)
 
 // Projects opens on the left (camera frames the station on the right), About on the right.
 const PANELS = {
+  meet: { title: "Meet with Keenan", side: "right", Body: MeetingPanel },
   projects: { title: "Projects", side: "left", Body: ProjectsPanel },
   about: { title: "About", side: "right", Body: AboutPanel },
 };

@@ -11,6 +11,7 @@ const { ACTION } = CameraControlsImpl;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const VIEWS = {
+  meet: { target: [-1.6, 5, -3.4], dir: [0.65, 0.35, 1], zoomK: 1.3, shift: [0.2, 0], phoneShift: [0, 0.24] },
   overview: { target: [0.55, 4.32, 2.4], dir: [9, 11, 23], zoomK: 1, shift: [0, 0], phoneShift: [0, 0] },
   // The 'L' train and Wellington station, seen low and side-on; drawer opens on the left.
   projects: { target: [-2.6, 4.6, trackZ(-2.6)], dir: [0.35, 0.45, 1], zoomK: 2.2, shift: [-0.2, 0], phoneShift: [0, 0.22] },
