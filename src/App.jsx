@@ -29,8 +29,10 @@ const PANELS = {
 export default function App() {
   const [open, setOpen] = useState(null);
   const [paused, setPaused] = useState(prefersReducedMotion);
-  // Set once the diorama has finished settling in; labels and the hint wait for it.
-  const [arrived, setArrived] = useState(false);
+  // "loading" until the diorama's first frame is drawn, "revealing" while it settles
+  // in, then "arrived"; labels and the hint wait for it.
+  const [phase, setPhase] = useState("loading");
+  const arrived = phase === "arrived";
   const night = useTimeOfDay();
 
   // Opening a link like keenan34.github.io/#projects goes straight to that panel.
@@ -55,7 +57,7 @@ export default function App() {
     <div className="relative h-full w-full">
       <Sky night={night} />
       <Suspense fallback={null}>
-        <Scene view={open} onOpen={setOpen} onClose={() => setOpen(null)} paused={paused} onArrived={() => setArrived(true)} />
+        <Scene view={open} onOpen={setOpen} onClose={() => setOpen(null)} paused={paused} onReveal={() => setPhase("revealing")} onArrived={() => setPhase("arrived")} />
       </Suspense>
       {!bare && <LabelLayer hidden={!arrived || !!open} onOpen={setOpen} />}
       {!bare && <Hud
@@ -64,7 +66,7 @@ export default function App() {
         onTogglePause={() => setPaused((p) => !p)}
         section={panel && panel.side}
         onBack={() => setOpen(null)}
-        arrived={arrived}
+        phase={phase}
       />}
       <AnimatePresence>
         {panel && (

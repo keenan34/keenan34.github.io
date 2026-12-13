@@ -68,9 +68,14 @@ body {
 .river-hint {
   position: absolute; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom)); translate: -50% 0;
   color: #fff; background: var(--color-surface); padding: .42rem 1rem; border-radius: var(--radius-ui); font-size: .8rem; pointer-events: none;
+  opacity: 0; translate: -50% 8px;
   transition: opacity 600ms ease-out, translate 600ms cubic-bezier(.16, .84, .3, 1);
-  @starting-style { opacity: 0; translate: -50% 8px; }
 }
+.river-hint[data-show="true"] { opacity: 1; translate: -50% 0; }
+/* A slow breath while loading. Opacity animations stay smooth in Firefox even while
+   the page is frozen building shaders. */
+@keyframes breathe { 50% { opacity: .45; } }
+.river-hint[data-busy="true"] span { animation: breathe 1.6s ease-in-out infinite; }
 .landmark-label { cursor: pointer; }
 .landmark-label::after { content: ""; position: absolute; inset: -10px -3px; }
 @media (max-width: 850px) {
@@ -84,4 +89,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .river-title h1, .river-role { animation: none; }
   .river-hint { transition: none; }
+  .river-hint span { animation: none !important; }
 }

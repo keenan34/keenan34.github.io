@@ -1,5 +1,5 @@
 import { ArrowLeft, Pause, Play } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { person } from "../data/portfolioData.js";
 import { DRAWER_WIDTH } from "./Drawer.jsx";
@@ -12,8 +12,20 @@ const plate = "bg-sign text-sign-ink rounded-[var(--radius-ui)] border border-ed
 // delay by the time already elapsed picks it up where the first copy was.
 const sinceLoad = (delay) => ({ animationDelay: `${delay - performance.now()}ms` });
 
-export default function Hud({ paused, onTogglePause, section, onBack, night, arrived }) {
+export default function Hud({ paused, onTogglePause, section, onBack, night, phase }) {
   const [mountedAt] = useState(() => ({ name: sinceLoad(150), role: sinceLoad(420) }));
+
+  // One pill at the bottom: "Loading the riverfront" if the scene is slow to appear
+  // (Firefox, older devices), nothing while it settles in, then "Drag to explore".
+  // The text stays put while the pill fades out, so it never swaps mid-fade.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 900);
+    return () => clearTimeout(id);
+  }, []);
+  const hint = phase === "arrived" ? "Drag to explore" : phase === "loading" && slow ? "Loading the riverfront" : null;
+  const lastHint = useRef(hint);
+  if (hint) lastHint.current = hint;
   // Center the Back sign in the open part of the screen, beside the drawer.
   const backLeft =
     section === "left" ? `calc(50% + ${DRAWER_WIDTH / 2}px)` : section === "right" ? `calc(50% - ${DRAWER_WIDTH / 2}px)` : "50%";
@@ -36,7 +48,9 @@ export default function Hud({ paused, onTogglePause, section, onBack, night, arr
       </button>
 
       {!section && <a href="#meet" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-sign focus:text-sign-ink">Meet with Keenan</a>}
-      {arrived && !section && <p className="river-hint">Drag to explore</p>}
+      <p className="river-hint" data-show={!!hint && !section} data-busy={phase === "loading"} aria-live="polite">
+        <span>{lastHint.current}</span>
+      </p>
 
       <AnimatePresence>
         {section && (
