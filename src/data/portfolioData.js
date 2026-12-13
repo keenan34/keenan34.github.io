@@ -3,7 +3,7 @@
 
 export const person = {
   name: "Keenan Jajeh",
-  role: "Full-stack software engineer",
+  role: "Full-stack and data engineer",
   city: "Chicago",
   photo: "./keenan-hat.jpg",
   photoAlt: "Keenan Jajeh smiling in a black cowboy hat against a blue backdrop",
@@ -14,7 +14,7 @@ export const person = {
     "I use AI tools every day, and the job agent in my multi-app platform is where I’ve pushed LLMs and embeddings furthest.",
     "Outside of work I do photography and videography, build PCs, and look for anything in sports that can be counted. That last one keeps turning into projects.",
   ],
-  openTo: "Open to full-stack and software engineering roles, in Chicago or remote.",
+  openTo: "Open to full-stack, data engineering and software engineering roles, in Chicago or remote.",
 };
 
 export const links = {
