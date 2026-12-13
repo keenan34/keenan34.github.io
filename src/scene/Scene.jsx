@@ -12,6 +12,9 @@ import DistantSkyline from "./DistantSkyline.jsx";
 import { useTimeOfDay } from "./timeOfDay.js";
 import { perf } from "./perf.js";
 
+// ?perf&noshadows turns shadows off, to measure what they cost a slow-compiling browser.
+const noShadowTest = new URLSearchParams(location.search).has("noshadows");
+
 perf("3D code loaded");
 import * as THREE from "three";
 
@@ -71,9 +74,10 @@ function FrameTimer() {
   const start = useRef(0);
   useFrame(({ gl }) => {
     n.current++;
-    if (n.current === 1) { perf("first frame drawn"); start.current = performance.now(); }
-    if (n.current === 2) perf("shader programs", String(gl.info.programs.length));
-    if (n.current === 61) perf("frame rate", `${Math.round(60000 / (performance.now() - start.current))} fps`);
+    // useFrame runs before each draw, so frame 2 starting means frame 1 is on screen.
+    if (n.current === 1) perf("first frame started");
+    if (n.current === 2) { perf("first frame on screen", `${gl.info.programs.length} shader programs`); start.current = performance.now(); }
+    if (n.current === 62) perf("frame rate after that", `${Math.round(60000 / (performance.now() - start.current))} fps`);
   });
   return null;
 }
@@ -100,7 +104,7 @@ export default function Scene({ view, onOpen, onClose, paused }) {
   return (
     <Canvas
       // Orthographic from the first frame, so the camera controls bind to this camera.
-      shadows={!mobile}
+      shadows={!mobile && !noShadowTest}
       orthographic
       camera={{ position: [20, 18, 20], zoom: 35, near: 0.1, far: 400 }}
       onPointerDown={(e) => (down.current = [e.clientX, e.clientY])}
