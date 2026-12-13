@@ -1,4 +1,5 @@
 import { ArrowLeft, Pause, Play } from "lucide-react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { person } from "../data/portfolioData.js";
 import { DRAWER_WIDTH } from "./Drawer.jsx";
@@ -6,7 +7,13 @@ import { DRAWER_WIDTH } from "./Drawer.jsx";
 // Compact transit-sign controls sit beside the editorial title.
 const plate = "bg-sign text-sign-ink rounded-[var(--radius-ui)] border border-edge";
 
-export default function Hud({ paused, onTogglePause, section, onBack, night }) {
+// index.html paints the name before any script runs and starts its rise-in animation.
+// React then replaces that markup, which would restart the animation; offsetting the
+// delay by the time already elapsed picks it up where the first copy was.
+const sinceLoad = (delay) => ({ animationDelay: `${delay - performance.now()}ms` });
+
+export default function Hud({ paused, onTogglePause, section, onBack, night, arrived }) {
+  const [mountedAt] = useState(() => ({ name: sinceLoad(150), role: sinceLoad(420) }));
   // Center the Back sign in the open part of the screen, beside the drawer.
   const backLeft =
     section === "left" ? `calc(50% + ${DRAWER_WIDTH / 2}px)` : section === "right" ? `calc(50% - ${DRAWER_WIDTH / 2}px)` : "50%";
@@ -14,8 +21,8 @@ export default function Hud({ paused, onTogglePause, section, onBack, night }) {
   return (
     <>
       <header hidden={!!section} className={night < 0.3 ? "river-title river-title-day" : "river-title"}>
-        <h1>{person.name}</h1>
-        <p className="river-role">{person.role} in {person.city}</p>
+        <h1 style={mountedAt.name}>{person.name}</h1>
+        <p className="river-role" style={mountedAt.role}>{person.role} in {person.city}</p>
       </header>
 
       <button
@@ -29,7 +36,7 @@ export default function Hud({ paused, onTogglePause, section, onBack, night }) {
       </button>
 
       {!section && <a href="#meet" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-sign focus:text-sign-ink">Meet with Keenan</a>}
-      {!section && <p className="river-hint">Drag to explore</p>}
+      {arrived && !section && <p className="river-hint">Drag to explore</p>}
 
       <AnimatePresence>
         {section && (

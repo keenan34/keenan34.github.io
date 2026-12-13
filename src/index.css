@@ -43,25 +43,45 @@ body {
 /* The scrollable panels inside drawers keep a quiet scrollbar. */
 .scroll-quiet { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
 
+/* Name and role sit in the top-left corner, opposite the pause button, so the
+   diorama in the middle stays clear. */
 .river-title {
   position: absolute;
-  top: 44%;
-  left: clamp(1.5rem, 6vw, 7rem);
-  transform: translateY(-42%);
+  top: max(1.5rem, env(safe-area-inset-top));
+  left: clamp(1.5rem, 2.6vw, 2.75rem);
   color: #f4efe5;
   pointer-events: none;
 }
 .river-title-day { color: #162a32; }
-.river-title h1 { font-weight: 800; font-size: clamp(3rem, 6.3vw, 7.5rem); line-height: 1; letter-spacing: -0.01em; margin: 0 0 .75rem; }
-.river-role { font-size: clamp(.98rem, 1.35vw, 1.4rem); }
-.river-hint { position: absolute; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #fff; background: var(--color-surface); padding: .42rem 1rem; border-radius: var(--radius-ui); font-size: .8rem; pointer-events: none; }
+.river-title h1 { font-weight: 800; font-size: clamp(2.6rem, 3.6vw, 4rem); line-height: 1; letter-spacing: -0.01em; margin: 0 0 .4rem; }
+.river-role { font-size: clamp(.98rem, 1.1vw, 1.15rem); }
+
+/* Arrival: the name rises out of its own baseline, then the role. The negative delay
+   Hud sets on remount keeps this in step with the pre-rendered copy in index.html. */
+@keyframes rise-in {
+  from { opacity: 0; translate: 0 .45em; clip-path: inset(-.2em -.2em 100% -.2em); }
+  to { opacity: 1; translate: 0 0; clip-path: inset(-.2em); }
+}
+.river-title h1 { animation: rise-in 900ms cubic-bezier(.16, .84, .3, 1) 150ms both; }
+.river-role { animation: rise-in 800ms cubic-bezier(.16, .84, .3, 1) 420ms both; }
+
+.river-hint {
+  position: absolute; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom)); translate: -50% 0;
+  color: #fff; background: var(--color-surface); padding: .42rem 1rem; border-radius: var(--radius-ui); font-size: .8rem; pointer-events: none;
+  transition: opacity 600ms ease-out, translate 600ms cubic-bezier(.16, .84, .3, 1);
+  @starting-style { opacity: 0; translate: -50% 8px; }
+}
 .landmark-label { cursor: pointer; }
 .landmark-label::after { content: ""; position: absolute; inset: -10px -3px; }
 @media (max-width: 850px) {
-  .river-title { top: max(1.65rem,env(safe-area-inset-top)); left: 1.5rem; transform: none; }
-  .river-title h1 { font-size: clamp(2.6rem,8vw,4.25rem); margin: 0 0 .35rem; }
+  .river-title { top: max(1.65rem, env(safe-area-inset-top)); left: 1.5rem; }
+  .river-title h1 { font-size: clamp(2.6rem, 8vw, 4.25rem); margin: 0 0 .35rem; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .river-title { top: 1.2rem; transform: none; }
+  .river-title { top: 1.2rem; }
   .river-title h1 { font-size: 2.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .river-title h1, .river-role { animation: none; }
+  .river-hint { transition: none; }
 }

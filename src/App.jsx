@@ -16,6 +16,8 @@ const hasWebGL = (() => {
   try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
 })();
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// ?bare renders only the scene, for making the link preview image.
+const bare = new URLSearchParams(location.search).has("bare");
 
 // Projects opens on the left (camera frames the station on the right), About on the right.
 const PANELS = {
@@ -27,6 +29,8 @@ const PANELS = {
 export default function App() {
   const [open, setOpen] = useState(null);
   const [paused, setPaused] = useState(prefersReducedMotion);
+  // Set once the diorama has finished settling in; labels and the hint wait for it.
+  const [arrived, setArrived] = useState(false);
   const night = useTimeOfDay();
 
   // Opening a link like keenan34.github.io/#projects goes straight to that panel.
@@ -50,17 +54,18 @@ export default function App() {
   return (
     <div className="relative h-full w-full">
       <Sky night={night} />
-      <Suspense fallback={<Loading />}>
-        <Scene view={open} onOpen={setOpen} onClose={() => setOpen(null)} paused={paused} />
+      <Suspense fallback={null}>
+        <Scene view={open} onOpen={setOpen} onClose={() => setOpen(null)} paused={paused} onArrived={() => setArrived(true)} />
       </Suspense>
-      <LabelLayer hidden={!!open} onOpen={setOpen} />
-      <Hud
+      {!bare && <LabelLayer hidden={!arrived || !!open} onOpen={setOpen} />}
+      {!bare && <Hud
         night={night}
         paused={paused}
         onTogglePause={() => setPaused((p) => !p)}
         section={panel && panel.side}
         onBack={() => setOpen(null)}
-      />
+        arrived={arrived}
+      />}
       <AnimatePresence>
         {panel && (
           <Drawer key={open} title={panel.title} side={panel.side} onClose={() => setOpen(null)}>
@@ -68,14 +73,6 @@ export default function App() {
           </Drawer>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-function Loading() {
-  return (
-    <div className="grid h-full place-items-center text-sm text-white/50">
-      Loading the riverfront…
     </div>
   );
 }

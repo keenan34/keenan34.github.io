@@ -82,11 +82,35 @@ function FrameTimer() {
   return null;
 }
 
-export default function Scene({ view, onOpen, onClose, paused }) {
+// The diorama settles in once its shaders are ready: it fades up while easing down and
+// out from a slightly closer, higher view, like a model set onto a table. It never starts
+// before the name has had a moment on its own, and labels wait for it to land.
+function useArrival(stage, ready, onArrived) {
+  useEffect(() => {
+    if (!ready || !stage.current) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motion = stage.current.animate(
+      [{ opacity: 0, transform: "translateY(-14px) scale(1.04)" }, { opacity: 1, transform: "none" }],
+      { duration: still ? 0 : 2000, delay: still ? 0 : Math.max(0, 750 - performance.now()), easing: "cubic-bezier(.22, .61, .36, 1)", fill: "forwards" },
+    );
+    // Settle on plain styles and drop the animation, so the browser stops holding the
+    // full-screen canvas on its own compositing layer.
+    motion.finished.then(() => {
+      stage.current.style.opacity = "1";
+      motion.cancel();
+      onArrived?.();
+    }).catch(() => {});
+    return () => motion.cancel();
+  }, [ready]);
+}
+
+export default function Scene({ view, onOpen, onClose, paused, onArrived }) {
   const night = useTimeOfDay();
   const L = rig(night);
   // Nothing renders until the shaders are ready; then the scene fades in.
   const [ready, setReady] = useState(false);
+  const stage = useRef();
+  useArrival(stage, ready, onArrived);
   // Phones draw their first frames at 1x, then switch to full resolution.
   const [sharp, setSharp] = useState(!mobile);
   useEffect(() => {
@@ -102,6 +126,7 @@ export default function Scene({ view, onOpen, onClose, paused }) {
   };
 
   return (
+    <div ref={stage} className="absolute inset-0" style={{ opacity: 0 }}>
     <Canvas
       // Orthographic from the first frame, so the camera controls bind to this camera.
       shadows={!mobile && parallelCompile && !noShadowTest}
@@ -109,7 +134,7 @@ export default function Scene({ view, onOpen, onClose, paused }) {
       camera={{ position: [20, 18, 20], zoom: 35, near: 0.1, far: 400 }}
       onPointerDown={(e) => (down.current = [e.clientX, e.clientY])}
       onPointerMissed={missed}
-      className={`!absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
+      className="!absolute inset-0"
       // Match Retina phone displays so fine geometry isn't enlarged from a low-res buffer.
       dpr={sharp ? [1, maxDpr] : 1}
       frameloop={!ready ? "never" : paused ? "demand" : "always"}
@@ -152,5 +177,6 @@ export default function Scene({ view, onOpen, onClose, paused }) {
       <FrameTimer />
 
     </Canvas>
+    </div>
   );
 }
