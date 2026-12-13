@@ -1,4 +1,4 @@
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { useEffect, useRef, useState } from "react";
 import CameraRig from "./CameraRig.jsx";
@@ -10,6 +10,9 @@ import CityGrid from "./CityGrid.jsx";
 import DistantSkyline from "./DistantSkyline.jsx";
 
 import { useTimeOfDay } from "./timeOfDay.js";
+import { perf } from "./perf.js";
+
+perf("3D code loaded");
 import * as THREE from "three";
 
 // Light rigs for the three looks; the scene blends day → dusk → night.
@@ -51,8 +54,23 @@ function precompile({ gl, scene, camera }) {
   gl.setRenderTarget(null);
   target.dispose();
   // Never leave the scene hidden: show it after 3 s even if a compile hasn't reported back.
-  const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
-  return Promise.race([Promise.all([onScreen, offScreen]), timeout]).catch(() => {});
+  const timeout = new Promise((resolve) => setTimeout(() => resolve("timeout"), 3000));
+  perf("canvas created", `${gl.getContext().getParameter(gl.getContext().VERSION)}, parallel compile ${gl.extensions.has("KHR_parallel_shader_compile") ? "yes" : "no"}, pixel ratio ${gl.getPixelRatio()}, shadows ${gl.shadowMap.enabled ? "on" : "off"}`);
+  return Promise.race([Promise.all([onScreen, offScreen]), timeout])
+    .then((r) => perf(r === "timeout" ? "shaders: gave up waiting after 3 s" : "shaders compiled"))
+    .catch(() => {});
+}
+
+// Reports the first frame and how smooth the first 60 frames were.
+function FrameTimer() {
+  const n = useRef(0);
+  const start = useRef(0);
+  useFrame(() => {
+    n.current++;
+    if (n.current === 1) { perf("first frame drawn"); start.current = performance.now(); }
+    if (n.current === 61) perf("frame rate", `${Math.round(60000 / (performance.now() - start.current))} fps`);
+  });
+  return null;
 }
 
 export default function Scene({ view, onOpen, onClose, paused }) {
@@ -122,6 +140,7 @@ export default function Scene({ view, onOpen, onClose, paused }) {
       <DistantSkyline />
       <Weather paused={paused} />
       <LabelProjector />
+      <FrameTimer />
 
     </Canvas>
   );
