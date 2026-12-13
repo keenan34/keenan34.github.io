@@ -43,16 +43,20 @@ import { LabelProjector } from "./LabelProjector.jsx";
 
 // Compiles every shader before the first frame without blocking the page (in parallel
 // where the browser supports it), including the variants the Bean's CubeCamera draws
-// into its render target. Firefox otherwise stalls on the first frame for seconds.
+// into its render target. Browsers without parallel compiling (Firefox) skip the Bean's
+// live reflection, so they skip those variants too.
 function precompile({ gl, scene, camera }) {
   // three's per-shader error check forces each compile to finish synchronously.
   gl.debug.checkShaderErrors = import.meta.env.DEV;
-  const target = new THREE.WebGLRenderTarget(1, 1);
   const onScreen = gl.compileAsync(scene, camera);
-  gl.setRenderTarget(target);
-  const offScreen = gl.compileAsync(scene, camera);
-  gl.setRenderTarget(null);
-  target.dispose();
+  let offScreen;
+  if (gl.extensions.has("KHR_parallel_shader_compile")) {
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    gl.setRenderTarget(target);
+    offScreen = gl.compileAsync(scene, camera);
+    gl.setRenderTarget(null);
+    target.dispose();
+  }
   // Never leave the scene hidden: show it after 3 s even if a compile hasn't reported back.
   const timeout = new Promise((resolve) => setTimeout(() => resolve("timeout"), 3000));
   perf("canvas created", `${gl.getContext().getParameter(gl.getContext().VERSION)}, parallel compile ${gl.extensions.has("KHR_parallel_shader_compile") ? "yes" : "no"}, pixel ratio ${gl.getPixelRatio()}, shadows ${gl.shadowMap.enabled ? "on" : "off"}`);
@@ -65,9 +69,10 @@ function precompile({ gl, scene, camera }) {
 function FrameTimer() {
   const n = useRef(0);
   const start = useRef(0);
-  useFrame(() => {
+  useFrame(({ gl }) => {
     n.current++;
     if (n.current === 1) { perf("first frame drawn"); start.current = performance.now(); }
+    if (n.current === 2) perf("shader programs", String(gl.info.programs.length));
     if (n.current === 61) perf("frame rate", `${Math.round(60000 / (performance.now() - start.current))} fps`);
   });
   return null;
