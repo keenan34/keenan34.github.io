@@ -126,7 +126,8 @@ export const skills = [
   { group: "Languages", items: "TypeScript, JavaScript, Python, Go, Java, SQL, C/C++, Bash" },
   { group: "Front end", items: "React, Next.js, Tailwind, Three.js, D3.js, HTML/CSS" },
   { group: "Back end", items: "Node.js, Express, Go, REST APIs, JWT auth, Socket.IO" },
-  { group: "Data", items: "PostgreSQL, MySQL, MongoDB, Supabase, Pandas, NumPy, LightGBM" },
+  { group: "Data", items: "PostgreSQL, MySQL, MongoDB, Supabase, DuckDB, dbt, Pandas, NumPy, Polars" },
+  { group: "Modeling", items: "Bayesian hierarchical models (PyMC), LightGBM, time-ordered validation, simulation studies" },
   { group: "Cloud", items: "AWS (EC2, S3, RDS), GCP (Cloud Run, Cloud SQL, Cloud Scheduler), Docker, CI/CD, Linux" },
   { group: "AI", items: "LLM integration (Claude API), embeddings and semantic search, AI agents and browser automation (Playwright), in-browser models (WebLLM)" },
 ];
