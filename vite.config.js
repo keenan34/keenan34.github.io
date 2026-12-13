@@ -27,13 +27,32 @@ function shareSlugPath(slug) {
   };
 }
 
+// The 3D scene is a lazy chunk, so the browser wouldn't start fetching it until main.js
+// had downloaded and run. Preload it from the homepage HTML so both download together.
+function preloadScene() {
+  return {
+    name: "preload-scene",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, { path, bundle }) {
+        if (!bundle || path !== "/index.html") return;
+        const scene = Object.values(bundle).find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith("/src/scene/Scene.jsx"));
+        if (!scene) return;
+        return [scene.fileName, ...scene.imports]
+          .filter((file) => !html.includes(`/${file}"`))
+          .map((file) => ({ tag: "link", attrs: { rel: "modulepreload", crossorigin: true, href: `/${file}` }, injectTo: "head" }));
+      },
+    },
+  };
+}
+
 // Root base: the site lives at https://www.keenanjajeh.com/, and the nested
 // referral pages need absolute asset paths.
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
   return {
     base: "/",
-    plugins: [react(), tailwindcss(), shareSlugPath(env.SHARE_SLUG)],
+    plugins: [react(), tailwindcss(), shareSlugPath(env.SHARE_SLUG), preloadScene()],
     build: {
       rollupOptions: {
         input: {

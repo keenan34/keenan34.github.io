@@ -1,6 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import CameraRig from "./CameraRig.jsx";
 import RiverfrontBlocks from "./RiverfrontBlocks.jsx";
 import Weather from "./Weather.jsx";
@@ -38,9 +38,35 @@ import ChicagoProps from "./ChicagoProps.jsx";
 import ParkProps from "./ParkProps.jsx";
 import { LabelProjector } from "./LabelProjector.jsx";
 
+// Compiles every shader before the first frame without blocking the page (in parallel
+// where the browser supports it), including the variants the Bean's CubeCamera draws
+// into its render target. Firefox otherwise stalls on the first frame for seconds.
+function precompile({ gl, scene, camera }) {
+  // three's per-shader error check forces each compile to finish synchronously.
+  gl.debug.checkShaderErrors = import.meta.env.DEV;
+  const target = new THREE.WebGLRenderTarget(1, 1);
+  const onScreen = gl.compileAsync(scene, camera);
+  gl.setRenderTarget(target);
+  const offScreen = gl.compileAsync(scene, camera);
+  gl.setRenderTarget(null);
+  target.dispose();
+  // Never leave the scene hidden: show it after 3 s even if a compile hasn't reported back.
+  const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+  return Promise.race([Promise.all([onScreen, offScreen]), timeout]).catch(() => {});
+}
+
 export default function Scene({ view, onOpen, onClose, paused }) {
   const night = useTimeOfDay();
   const L = rig(night);
+  // Nothing renders until the shaders are ready; then the scene fades in.
+  const [ready, setReady] = useState(false);
+  // Phones draw their first frames at 1x, then switch to full resolution.
+  const [sharp, setSharp] = useState(!mobile);
+  useEffect(() => {
+    if (!ready || sharp) return;
+    const id = setTimeout(() => setSharp(true), 400);
+    return () => clearTimeout(id);
+  }, [ready, sharp]);
   // A click on empty space goes back to the overview, but not the end of a drag.
   const down = useRef([0, 0]);
   const missed = (e) => {
@@ -56,10 +82,11 @@ export default function Scene({ view, onOpen, onClose, paused }) {
       camera={{ position: [20, 18, 20], zoom: 35, near: 0.1, far: 400 }}
       onPointerDown={(e) => (down.current = [e.clientX, e.clientY])}
       onPointerMissed={missed}
-      className="!absolute inset-0"
+      className={`!absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
       // Match Retina phone displays so fine geometry isn't enlarged from a low-res buffer.
-      dpr={[1, maxDpr]}
-      frameloop={paused ? "demand" : "always"}
+      dpr={sharp ? [1, maxDpr] : 1}
+      frameloop={!ready ? "never" : paused ? "demand" : "always"}
+      onCreated={(state) => precompile(state).then(() => setReady(true))}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       aria-label="An interactive Chicago riverfront. Click the glowing landmarks to explore."
     >
