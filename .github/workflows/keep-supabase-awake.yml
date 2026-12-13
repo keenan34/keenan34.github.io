@@ -1,0 +1,27 @@
+name: Keep Supabase awake
+
+# Supabase pauses free projects after 7 days without activity, which would break
+# the referral links. A small query every 3 days keeps the project active.
+on:
+  schedule:
+    - cron: "17 14 */3 * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/keep-supabase-awake.yml]
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the referral database
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        # A made-up code returns an empty list, so nothing private is read.
+        run: |
+          curl --fail --silent --show-error --max-time 30 -X POST "$URL/rest/v1/rpc/get_shared_jobs" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" \
+            -d '{"slug":"keepalive0000000"}'
