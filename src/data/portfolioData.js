@@ -29,7 +29,10 @@ export const projects = [
   {
     name: "Will It Translate",
     pitch: "A Bayesian model of how Triple-A hitting skills carry over to MLB, tested on 2025 and 2026 call-ups and applied to every 2026 Charlotte Knights hitter.",
-    links: [{ label: "Write-up", href: "/will-it-translate/" }],
+    links: [
+      { label: "Write-up", href: "/will-it-translate/" },
+      { label: "Source", href: "https://github.com/keenan34/will-it-translate" },
+    ],
     points: [
       "Models 5.6 million pitches of Triple-A and MLB Statcast data in PyMC: talent shared across levels, park and league effects, and each hitter's own translation and season-to-season change.",
       "In time-ordered tests it beat a Marcel-style projection and a mixed model on all six skills, and its 80% ranges held 82% of hitters.",
