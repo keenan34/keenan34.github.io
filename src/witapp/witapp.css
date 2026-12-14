@@ -1,30 +1,30 @@
 /* "Pick your team" page. The site's body doesn't scroll (the homepage is a 3D scene),
    so this page scrolls inside its own wrapper. Colors come from index.css tokens.
 
-   Type: one family, Archivo, used at two widths. Headlines and team names use the
-   condensed heavy cut (a ballpark scoreboard); everything you read runs at normal width. */
+   Type: Gowun Dodum throughout. It has a single weight, so faux bold is switched off and
+   hierarchy comes from size, tracking and color instead. */
 .wit {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--color-night);
   color: var(--color-ink);
-  font-family: var(--font-sans);
-  line-height: 1.5;
+  font-family: "Gowun Dodum", "Archivo", sans-serif;
+  font-synthesis: none;
+  line-height: 1.55;
   scroll-padding-top: 132px; /* anchors land below the sticky toolbar */
 }
 .wit select { color-scheme: dark; }
 
 .wit-display {
-  font-stretch: 68%;
-  font-weight: 850;
-  line-height: 0.9;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
 }
 .wit-title {
-  font-stretch: 75%;
-  font-weight: 800;
-  line-height: 1;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 .wit-num { font-variant-numeric: tabular-nums; }
 

@@ -131,7 +131,7 @@ function Label({ x, y, width, color, text, anchor = "middle", delay = 0 }) {
   const left = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
   const shift = Math.max(4, Math.min(width - 4 - w, left)) - left;
   return (
-    <motion.text x={x + shift} y={y} fill={color} fontSize="13" fontWeight="600" textAnchor={anchor}
+    <motion.text x={x + shift} y={y} fill={color} fontSize="14" textAnchor={anchor}
       stroke={C.surface} strokeWidth={5} paintOrder="stroke" strokeLinejoin="round"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay }}>
       {text}

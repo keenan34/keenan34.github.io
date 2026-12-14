@@ -97,7 +97,7 @@ export default function ReportCard({ metric, org, orgName }) {
             {x.ticks(narrow ? 4 : 6).map((t) => (
               <g key={t}>
                 <line x1={x(t)} x2={x(t)} y1={0} y2={rows.length * ROW} stroke={C.edge} />
-                <text x={x(t)} y={rows.length * ROW + 18} fill={C.mist} fontSize="11" textAnchor="middle">{pct(t, 0)}</text>
+                <text x={x(t)} y={rows.length * ROW + 18} fill={C.mist} fontSize="12" textAnchor="middle">{pct(t, 0)}</text>
               </g>
             ))}
             {rows.map((h, i) => {
@@ -106,8 +106,8 @@ export default function ReportCard({ metric, org, orgName }) {
               const delay = Math.min(i * 0.06, 1.2);
               return (
                 <g key={h.id}>
-                  <text x={nameW - 6} y={y - 2} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600" textAnchor="end">{short(h.name, narrow ? 14 : 24)}</text>
-                  <text x={nameW - 6} y={y + 12} fill={C.mist} fontSize="11" textAnchor="end">{v[N]} {narrow ? "" : metric.trials}</text>
+                  <text x={nameW - 6} y={y - 2} fill={C.ink} fontSize={narrow ? 13 : 14} fontWeight="600" textAnchor="end">{short(h.name, narrow ? 14 : 24)}</text>
+                  <text x={nameW - 6} y={y + 12} fill={C.mist} fontSize="12" textAnchor="end">{v[N]} {narrow ? "" : metric.trials}</text>
                   <motion.rect y={y - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
                     initial={{ x: cx(v[FORECAST]), width: 0 }} animate={{ x: cx(v[LOW]), width: cx(v[HIGH]) - cx(v[LOW]) }}
                     transition={{ duration: 0.5, delay }} />

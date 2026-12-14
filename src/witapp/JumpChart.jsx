@@ -45,7 +45,7 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
         {ticks.map((t) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={TOP - 6} y2={height - BOTTOM + 4} stroke={C.edge} />
-            <text x={x(t)} y={height - 10} fill={C.mist} fontSize="11" textAnchor="middle">{pct(t, 0)}</text>
+            <text x={x(t)} y={height - 10} fill={C.mist} fontSize="12" textAnchor="middle">{pct(t, 0)}</text>
           </g>
         ))}
         <RefLine x={aaaAvg} other={mlbAvg} y={14} top={TOP} bottom={height - BOTTOM} color={C.aaa} dash="2 4"
@@ -67,8 +67,8 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
               <motion.g key={`${teamAbbr}-${h.id}`} initial={{ opacity: 0, y }} animate={{ opacity: 1, y }}
                 exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ ...spring, delay: Math.min(i * 0.025, 0.6) }}>
                 <rect x={0} y={1} width={width} height={ROW - 2} rx={6} fill={active ? C.surface : "transparent"} />
-                <text x={nameW - 6} y={17} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600" textAnchor="end">{short(h.name)}</text>
-                <text x={nameW - 6} y={31} fill={C.mist} fontSize="11" textAnchor="end">
+                <text x={nameW - 6} y={17} fill={C.ink} fontSize={narrow ? 13 : 14} fontWeight="600" textAnchor="end">{short(h.name)}</text>
+                <text x={nameW - 6} y={31} fill={C.mist} fontSize="12" textAnchor="end">
                   {narrow
                     ? `${teamPa} PA${h.mlb ? ` · ${h.mlb.pa} MLB` : ""}`
                     : `${h.age ? `Age ${Math.floor(h.age)} · ` : ""}${h.mlb ? `${teamPa} PA · ${h.mlb.pa} in MLB` : `${teamPa} plate appearances`}`}
@@ -125,7 +125,7 @@ function RefLine({ x, other, y, top, bottom, color, dash, label, width }) {
     <g>
       <line x1={x} x2={x} y1={y + 4} y2={bottom} stroke={color} strokeOpacity={0.7} strokeDasharray={dash} />
       <text x={fits ? tx : right ? x - 6 : x + 6} y={y} fill={color === C.ink ? C.ink : C.mist}
-        fontSize="11" textAnchor={fits ? anchor : right ? "end" : "start"}>{label}</text>
+        fontSize="12" textAnchor={fits ? anchor : right ? "end" : "start"}>{label}</text>
     </g>
   );
 }

@@ -28,13 +28,13 @@ export default function Landscape({ hitters, teamIds, teams, xm, ym, xDomain, yD
         {x.ticks(narrow ? 4 : 6).map((t) => (
           <g key={`x${t}`}>
             <line x1={x(t)} x2={x(t)} y1={T} y2={height - B} stroke={C.edge} />
-            <text x={x(t)} y={height - B + 16} fill={C.mist} fontSize="11" textAnchor="middle">{pct(t, 0)}</text>
+            <text x={x(t)} y={height - B + 16} fill={C.mist} fontSize="12" textAnchor="middle">{pct(t, 0)}</text>
           </g>
         ))}
         {y.ticks(5).map((t) => (
           <g key={`y${t}`}>
             <line x1={L} x2={width - R} y1={y(t)} y2={y(t)} stroke={C.edge} />
-            <text x={L - 8} y={y(t) + 4} fill={C.mist} fontSize="11" textAnchor="end">{pct(t, 0)}</text>
+            <text x={L - 8} y={y(t) + 4} fill={C.mist} fontSize="12" textAnchor="end">{pct(t, 0)}</text>
           </g>
         ))}
         <line x1={x(xm.leagueMLB)} x2={x(xm.leagueMLB)} y1={T} y2={height - B} stroke={C.ink} strokeOpacity={0.6} strokeDasharray="5 4" />
