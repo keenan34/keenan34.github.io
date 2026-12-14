@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView } from "framer-motion";
 import { RotateCcw } from "lucide-react";
 import useWidth from "./useWidth.js";
+import { track } from "./track.js";
 import { diamond, mlbRate } from "./JumpChart.jsx";
 import { AAA, C, MED, P10, P90, TRIALS, linear, pct } from "./data.js";
 
@@ -56,7 +57,7 @@ export default function Explainer({ h, metric }) {
     <div ref={ref} className="rounded-[var(--radius-ui)] border border-edge bg-surface p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-mist">How to read the chart</p>
-        <button type="button" onClick={() => { setStep(0); setRun((r) => r + 1); }}
+        <button type="button" onClick={() => { track("replay"); setStep(0); setRun((r) => r + 1); }}
           className="inline-flex items-center gap-1.5 text-sm text-mist hover:text-ink" aria-label="Replay the explanation">
           <RotateCcw size={14} aria-hidden="true" /> Replay
         </button>

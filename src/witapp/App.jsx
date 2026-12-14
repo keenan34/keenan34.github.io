@@ -9,6 +9,7 @@ import PlayerPanel from "./PlayerPanel.jsx";
 import Proof from "./Proof.jsx";
 import ReportCard from "./ReportCard.jsx";
 import TeamTable from "./TeamTable.jsx";
+import { linkName, startTracking, track, watchSections } from "./track.js";
 import {
   AAA, C, DATA_URL, MED, SKILLS, TRIALS, density, teamDomain, fold, metricDomains, quantile, readHash, writeHash,
 } from "./data.js";
@@ -68,6 +69,23 @@ export default function App() {
 
   useEffect(() => { if (model) writeHash({ team: teamCode, metric: metric.key, player: opened?.id }); }, [model, teamCode, metric, opened]);
 
+  // Analytics: one view per page load (with the team it opened on), then the sections people
+  // reach and the links they follow. Interactions are logged where they happen.
+  useEffect(() => {
+    if (!model) return;
+    startTracking("teams", teamCode);
+    const root = document.querySelector(".wit");
+    const stop = watchSections(root, ["team-name", "report-card", "proof"]);
+    const onClick = (e) => {
+      const a = e.target.closest?.("a[href]");
+      if (a) track("outbound", linkName(a));
+    };
+    root?.addEventListener("click", onClick);
+    return () => { stop(); root?.removeEventListener("click", onClick); };
+    // Once, when the data first arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model]);
+
   if (error) return <Shell><p className="p-8 text-mist">Couldn't load the forecasts ({error}). The raw file is <a className="underline" href="/will-it-translate/prereg_2027_all/aaa_2027.csv">here</a>.</p></Shell>;
   if (!model) return <Shell><p className="p-8 text-mist">Loading 565 hitters…</p></Shell>;
 
@@ -79,7 +97,8 @@ export default function App() {
   const best = rows[0];
   const example = pickExample(rows, metric.key, FEATURED[teamCode]);
   const skill = SKILLS[metric.key];
-  const pickTeam = (code) => transition(() => { setTeam(code); setOpen(null); });
+  const pickTeam = (code) => { track("team", code); transition(() => { setTeam(code); setOpen(null); }); };
+  const openProfile = (h) => { track("profile", h.name); setOpen(h.id); };
 
   return (
     <Shell>
@@ -123,11 +142,11 @@ export default function App() {
           </select>
         </label>
         <Search hitters={data.hitters} teams={model.teams}
-          onPick={(h) => transition(() => { setTeam(h.primary); setOpen(h.id); })} />
+          onPick={(h) => { track("search", h.name); transition(() => { setTeam(h.primary); setOpen(h.id); }); }} />
         <div role="tablist" aria-label="Skill" className="wit-skills">
           {model.metrics.map((m) => (
             <button key={m.key} type="button" role="tab" aria-selected={m.key === metric.key}
-              onClick={() => setMetricKey(m.key)}
+              onClick={() => { track("skill", m.key); setMetricKey(m.key); }}
               className={`rounded-[var(--radius-ui)] border px-3 py-2 text-sm transition ${m.key === metric.key ? "border-ink bg-ink font-semibold text-night" : "border-edge text-mist hover:border-mist hover:text-ink"}`}>
               {SKILLS[m.key].short}
             </button>
@@ -144,7 +163,7 @@ export default function App() {
             </div>
             <div role="group" aria-label="View" className="grid grid-cols-3 rounded-[var(--radius-ui)] border border-edge p-0.5 sm:flex">
               {VIEWS.map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={view === key} onClick={() => transition(() => setView(key))}
+                <button key={key} type="button" aria-pressed={view === key} onClick={() => { track("mode", key); transition(() => setView(key)); }}
                   className={`rounded-[5px] px-3 py-1.5 text-sm transition ${view === key ? "bg-surface font-semibold text-ink" : "text-mist hover:text-ink"}`}>
                   {label}
                 </button>
@@ -168,7 +187,7 @@ export default function App() {
               <p className="text-sm text-mist md:text-right">
                 Best forecast{" "}
                 <button type="button" className="ml-1 font-semibold text-ink underline decoration-mist underline-offset-4 hover:decoration-ink"
-                  onClick={() => setOpen(best.id)}>{best.name}</button>
+                  onClick={() => openProfile(best)}>{best.name}</button>
                 <span className="wit-num ml-1.5 text-ink">{pctr(best.m[metric.key][MED])}</span>
               </p>
             )}
@@ -179,11 +198,11 @@ export default function App() {
           <div className="mt-3">
             {view === "chart" && (
               <JumpChart rows={rows} metric={metric} domain={teamDomain(rows, metric)} teamAbbr={teamCode}
-                onSelect={(h) => setOpen(h.id)} selectedId={opened?.id} />
+                onSelect={openProfile} selectedId={opened?.id} />
             )}
             {view === "table" && (
               <div className="mt-3">
-                <TeamTable rows={rows} metrics={model.metrics} teamAbbr={teamCode} onSelect={(h) => setOpen(h.id)} />
+                <TeamTable rows={rows} metrics={model.metrics} teamAbbr={teamCode} onSelect={openProfile} />
               </div>
             )}
             {view === "field" && (
@@ -196,7 +215,7 @@ export default function App() {
                 </label>
                 <Landscape hitters={data.hitters} teamIds={teamIds} teams={model.teams} xm={metric} ym={ym}
                   xDomain={model.medianDomains[metric.key]} yDomain={model.medianDomains[ym.key]}
-                  onSelect={(h) => setOpen(h.id)} />
+                  onSelect={openProfile} />
               </>
             )}
           </div>
@@ -231,6 +250,7 @@ export default function App() {
 }
 
 const pctr = (x) => `${(100 * x).toFixed(1)}%`;
+
 
 // The walkthrough's example: the featured hitter if his team is showing, otherwise the team's
 // hitter whose Triple-A-to-MLB jump is easiest to see (a solid sample and the biggest move).

@@ -61,6 +61,14 @@ export default defineConfig(({ mode }) => {
           shared: resolve("r/index.html"),
           // Will It Translate's "pick your team" page; the write-up itself is static in public/.
           witTeams: resolve("will-it-translate/teams/index.html"),
+          // The write-up is a static Quarto page, so its analytics script is built to a fixed
+          // path it can load: /will-it-translate/track.js.
+          witTrack: resolve("src/witapp/writeup-track.js"),
+          // Private dashboard for the Will It Translate analytics.
+          analytics: resolve("admin/analytics/index.html"),
+        },
+        output: {
+          entryFileNames: (chunk) => (chunk.name === "witTrack" ? "will-it-translate/track.js" : "assets/[name]-[hash].js"),
         },
       },
     },
