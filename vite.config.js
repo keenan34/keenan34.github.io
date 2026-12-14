@@ -59,6 +59,8 @@ export default defineConfig(({ mode }) => {
           main: resolve("index.html"),
           admin: resolve("admin/referrals/index.html"),
           shared: resolve("r/index.html"),
+          // Will It Translate's "pick your team" page; the write-up itself is static in public/.
+          witTeams: resolve("will-it-translate/teams/index.html"),
         },
       },
     },

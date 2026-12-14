@@ -1,0 +1,28 @@
+/* "Pick your team" page. The site's body doesn't scroll (the homepage is a 3D scene),
+   so this page scrolls inside its own wrapper. Colors and type come from index.css tokens. */
+.wit {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-night);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+.wit select { color-scheme: dark; }
+
+.wit-tip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-ui);
+  padding: 10px 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+/* Keyboard focus on chart rows and dots. */
+.wit-row:focus-visible { stroke: var(--color-line-blue); stroke-width: 2px; }
+.wit-dot:focus-visible { stroke: var(--color-ink); }
+
+/* framer-motion honors reduced motion through <MotionConfig reducedMotion="user">. */
+@media (prefers-reduced-motion: reduce) {
+  .wit * { transition: none !important; }
+}

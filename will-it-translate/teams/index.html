@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Will it translate? Pick your team</title>
+  <meta name="description" content="Pick any Triple-A team and see how each of its 2026 hitters projects as a major leaguer in 2027, with honest ranges. A Bayesian model by Keenan Jajeh, pre-registered before the season.">
+  <meta property="og:title" content="Will it translate? Pick your team">
+  <meta property="og:description" content="Every 2026 Triple-A hitter's projected 2027 MLB strikeout, walk, chase and contact rates, with 80% ranges. Pre-registered before the season.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Keenan Jajeh">
+  <meta property="og:url" content="https://www.keenanjajeh.com/will-it-translate/teams/">
+  <meta property="og:image" content="https://www.keenanjajeh.com/will-it-translate/teams/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Projected 2027 MLB strikeout rates with 80% ranges for Charlotte Knights hitters, next to their 2026 Triple-A rates.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Will it translate? Pick your team">
+  <meta name="twitter:description" content="Every 2026 Triple-A hitter's projected 2027 MLB rates, with 80% ranges. Pre-registered before the season.">
+  <meta name="twitter:image" content="https://www.keenanjajeh.com/will-it-translate/teams/preview.png">
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="root"></div>
+  <noscript>
+    <p style="color:#e8edf2;font-family:sans-serif;padding:16px">This page needs JavaScript. The projections are also a plain file:
+      <a style="color:#7dd3fc" href="/will-it-translate/prereg_2027_all/aaa_2027.csv">aaa_2027.csv</a>.</p>
+  </noscript>
+  <script type="module">
+    import { createElement } from "react";
+    import { createRoot } from "react-dom/client";
+    import App from "/src/witapp/App.jsx";
+    import "/src/index.css";
+    import "/src/witapp/witapp.css";
+    createRoot(document.getElementById("root")).render(createElement(App));
+  </script>
+</body>
+</html>

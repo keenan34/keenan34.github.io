@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import useWidth from "./useWidth.js";
+import { AAA, C, MED, P10, P90, TRIALS, linear, pct, pts } from "./data.js";
+
+const ROW = 40;
+const TOP = 44;
+const BOTTOM = 30;
+const spring = { type: "spring", stiffness: 210, damping: 30 };
+// Below this many trials the 2026 Triple-A rate is mostly noise: its dot is drawn faded and dashed.
+export const SMALL = 50;
+
+// One row per hitter: his 2026 Triple-A rate (hollow orange), a connector, and his 2027 MLB
+// projection (blue) inside its 80% range. New rows slide from the Triple-A rate to the
+// projection, so the translation itself is what you watch; switching skills re-sorts in place.
+export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, selectedId }) {
+  const [box, width] = useWidth();
+  const [hover, setHover] = useState(null);
+  const narrow = width < 560;
+  const nameW = narrow ? 112 : 178;
+  const right = narrow ? 10 : 20;
+  const x0 = nameW + 8, x1 = width - right;
+  const x = linear(domain, [x0, x1]);
+  const clampX = (v) => Math.max(x0, Math.min(x1, x(v)));
+  const height = TOP + rows.length * ROW + BOTTOM;
+  const ticks = x.ticks(narrow ? 4 : 6);
+  const mlbAvg = x(metric.leagueMLB), aaaAvg = x(metric.leagueAAA);
+  const maxChars = Math.floor((nameW - 6) / (narrow ? 6.4 : 6.9));
+  const short = (s) => (s.length > maxChars ? `${s.slice(0, maxChars - 1)}…` : s);
+  const hovered = rows.find((r) => r.id === hover);
+
+  return (
+    <div ref={box} className="relative w-full">
+      <svg width={width} height={height} role="img" className="block select-none"
+        aria-label={`${metric.label}: 2026 Triple-A rate and projected 2027 MLB rate with 80% range for ${rows.length} hitters. The table view lists every number.`}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={x(t)} x2={x(t)} y1={TOP - 6} y2={height - BOTTOM + 4} stroke={C.edge} />
+            <text x={x(t)} y={height - 10} fill={C.mist} fontSize="11" textAnchor="middle">{pct(t, 0)}</text>
+          </g>
+        ))}
+        <RefLine x={aaaAvg} other={mlbAvg} y={14} top={TOP} bottom={height - BOTTOM} color={C.aaa} dash="2 4"
+          label={`Triple-A average ${pct(metric.leagueAAA)}`} width={width} />
+        <RefLine x={mlbAvg} other={aaaAvg} y={30} top={TOP} bottom={height - BOTTOM} color={C.ink} dash="5 4"
+          label={`MLB average ${pct(metric.leagueMLB)}`} width={width} />
+
+        <AnimatePresence initial={true}>
+          {rows.map((h, i) => {
+            const v = h.m[metric.key];
+            const y = TOP + i * ROW;
+            const hasAAA = v[AAA] != null && v[TRIALS] > 0;
+            const ax = hasAAA ? clampX(v[AAA]) : clampX(v[MED]);
+            const mx = clampX(v[MED]), lo = clampX(v[P10]), hi = clampX(v[P90]);
+            const active = hover === h.id || selectedId === h.id;
+            const teamPa = h.teams.find(([t]) => t === teamAbbr)?.[1] ?? h.pa;
+            return (
+              <motion.g key={`${teamAbbr}-${h.id}`} initial={{ opacity: 0, y }} animate={{ opacity: 1, y }}
+                exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ ...spring, delay: Math.min(i * 0.025, 0.6) }}>
+                <rect x={0} y={1} width={width} height={ROW - 2} rx={6} fill={active ? C.surface : "transparent"} />
+                <text x={6} y={17} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600">{short(h.name)}</text>
+                <text x={6} y={31} fill={C.mist} fontSize="11">
+                  {teamPa} PA{h.age ? ` · age ${Math.floor(h.age)}` : ""}
+                </text>
+                <motion.rect y={ROW / 2 - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
+                  initial={{ x: ax, width: 0 }} animate={{ x: lo, width: Math.max(hi - lo, 1) }}
+                  transition={{ ...spring, delay: 0.25 + Math.min(i * 0.025, 0.6) }} />
+                {hasAAA && (
+                  <motion.line y1={ROW / 2} y2={ROW / 2} stroke={C.mist} strokeOpacity={0.55} strokeWidth={1.5}
+                    initial={{ x1: ax, x2: ax }} animate={{ x1: ax, x2: mx }}
+                    transition={{ ...spring, delay: 0.25 + Math.min(i * 0.025, 0.6) }} />
+                )}
+                {hasAAA && (
+                  <motion.circle cy={ROW / 2} r={5} fill={C.night} stroke={C.aaa} strokeWidth={2}
+                    strokeOpacity={v[TRIALS] < SMALL ? 0.45 : 1} strokeDasharray={v[TRIALS] < SMALL ? "2 2" : undefined}
+                    initial={{ cx: ax }} animate={{ cx: ax }} transition={spring} />
+                )}
+                <motion.circle cy={ROW / 2} r={5.5} fill={C.mlb} stroke={C.night} strokeWidth={2}
+                  initial={{ cx: ax }} animate={{ cx: mx }}
+                  transition={{ ...spring, delay: 0.25 + Math.min(i * 0.025, 0.6) }} />
+                <rect x={0} y={0} width={width} height={ROW} fill="transparent" className="cursor-pointer outline-none wit-row"
+                  tabIndex={0} role="button"
+                  aria-label={`${h.name}: projected ${pct(v[MED])}, 80% range ${pct(v[P10])} to ${pct(v[P90])}; 2026 Triple-A ${hasAAA ? pct(v[AAA]) : "no data"}. Open profile.`}
+                  onMouseEnter={() => setHover(h.id)} onMouseLeave={() => setHover(null)}
+                  onFocus={() => setHover(h.id)} onBlur={() => setHover(null)}
+                  onClick={() => onSelect(h)}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(h); } }} />
+              </motion.g>
+            );
+          })}
+        </AnimatePresence>
+      </svg>
+      {hovered && (
+        <Tooltip h={hovered} metric={metric} y={TOP + rows.indexOf(hovered) * ROW}
+          x={clampX(hovered.m[metric.key][MED])} width={width} />
+      )}
+    </div>
+  );
+}
+
+function RefLine({ x, other, y, top, bottom, color, dash, label, width }) {
+  // Put the label on the side away from the other reference line so the two never collide.
+  const right = x >= other;
+  const anchor = right ? "start" : "end";
+  const tx = right ? x + 6 : x - 6;
+  const fits = right ? tx + label.length * 6 < width : tx - label.length * 6 > 0;
+  return (
+    <g>
+      <line x1={x} x2={x} y1={y + 4} y2={bottom} stroke={color} strokeOpacity={0.7} strokeDasharray={dash} />
+      <text x={fits ? tx : right ? x - 6 : x + 6} y={y} fill={color === C.ink ? C.ink : C.mist}
+        fontSize="11" textAnchor={fits ? anchor : right ? "end" : "start"}>{label}</text>
+    </g>
+  );
+}
+
+export function Tooltip({ h, metric, x, y, width }) {
+  const v = h.m[metric.key];
+  const hasAAA = v[AAA] != null && v[TRIALS] > 0;
+  const vsMlb = v[MED] - metric.leagueMLB;
+  const better = metric.higherIsBetter ? vsMlb > 0 : vsMlb < 0;
+  const w = 248;
+  const left = x + 16 + w > width ? Math.max(4, x - w - 16) : x + 16;
+  return (
+    <div className="wit-tip pointer-events-none absolute z-10" style={{ left, top: y + 2, width: w }}>
+      <p className="font-semibold text-ink">{h.name}</p>
+      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
+        <dt className="text-mist">2027 MLB</dt>
+        <dd className="text-ink">{pct(v[MED])} <span className="text-mist">({pct(v[P10])}–{pct(v[P90])})</span></dd>
+        <dt className="text-mist">2026 AAA</dt>
+        <dd className="text-ink">{hasAAA ? pct(v[AAA]) : "–"} <span className="text-mist">{hasAAA ? `of ${v[TRIALS]} ${metric.trials}` : ""}</span></dd>
+        <dt className="text-mist">vs MLB avg</dt>
+        <dd className="text-ink">{pts(vsMlb)} <span className="text-mist">{Math.abs(vsMlb) < 0.005 ? "" : better ? "better" : "worse"}</span></dd>
+      </dl>
+      {hasAAA && v[TRIALS] < SMALL && (
+        <p className="mt-1.5 text-[12px] text-mist">A small Triple-A sample: the projection leans on the league average and any MLB time he has.</p>
+      )}
+      <p className="mt-1.5 text-[12px] text-mist">Click for his full profile</p>
+    </div>
+  );
+}
