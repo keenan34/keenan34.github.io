@@ -10,9 +10,9 @@ const link = "text-ink underline decoration-mist underline-offset-4 hover:decora
 // what it beat, and proof it was locked in before the season.
 export default function Proof({ metrics, sha }) {
   return (
-    <section className="mt-16" aria-labelledby="proof">
-      <h2 id="proof" className="text-2xl font-bold text-ink">Can you trust it?</h2>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+    <section className="wit-defer mt-20" aria-labelledby="proof">
+      <h2 id="proof" className="wit-title text-[clamp(2rem,5vw,2.75rem)] text-ink">Can you trust it?</h2>
+      <div className="mt-6 grid gap-3 md:grid-cols-2">
         <Card title="Built on">
           <div className="grid grid-cols-3 gap-3">
             <Counter to={5.6} decimals={1} suffix="M" label="pitches" />
@@ -65,7 +65,7 @@ export default function Proof({ metrics, sha }) {
 
 function Card({ title, children }) {
   return (
-    <motion.div className="rounded-[var(--radius-ui)] border border-edge bg-surface/60 p-5"
+    <motion.div className="flex flex-col rounded-[var(--radius-ui)] border border-edge bg-surface p-5"
       initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }}
       transition={{ duration: 0.5 }}>
       <h3 className="mb-4 font-semibold text-mist">{title}</h3>
@@ -85,7 +85,7 @@ function Counter({ to, decimals = 0, suffix = "", label }) {
   }, [seen, to]);
   return (
     <div ref={ref}>
-      <p className="text-3xl font-extrabold text-ink tabular-nums">{value.toFixed(decimals)}{suffix}</p>
+      <p className="wit-title wit-num text-4xl text-ink">{value.toFixed(decimals)}{suffix}</p>
       <p className="text-sm text-mist">{label}</p>
     </div>
   );

@@ -34,7 +34,7 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
   const height = TOP + rows.length * ROW + BOTTOM;
   const ticks = x.ticks(narrow ? 4 : 6);
   const mlbAvg = x(metric.leagueMLB), aaaAvg = x(metric.leagueAAA);
-  const maxChars = Math.floor((nameW - 6) / (narrow ? 6.4 : 6.9));
+  const maxChars = Math.floor((nameW - 10) / (narrow ? 7.3 : 7.4));
   const short = (s) => (s.length > maxChars ? `${s.slice(0, maxChars - 1)}…` : s);
   const hovered = rows.find((r) => r.id === hover);
 
@@ -67,10 +67,11 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
               <motion.g key={`${teamAbbr}-${h.id}`} initial={{ opacity: 0, y }} animate={{ opacity: 1, y }}
                 exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ ...spring, delay: Math.min(i * 0.025, 0.6) }}>
                 <rect x={0} y={1} width={width} height={ROW - 2} rx={6} fill={active ? C.surface : "transparent"} />
-                <text x={6} y={17} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600">{short(h.name)}</text>
-                <text x={6} y={31} fill={C.mist} fontSize="11">
-                  {h.age ? `Age ${Math.floor(h.age)} · ` : ""}
-                  {h.mlb ? `${teamPa} PA · ${h.mlb.pa} in MLB` : `${teamPa} ${narrow ? "PA" : "plate appearances"}`}
+                <text x={nameW - 6} y={17} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600" textAnchor="end">{short(h.name)}</text>
+                <text x={nameW - 6} y={31} fill={C.mist} fontSize="11" textAnchor="end">
+                  {narrow
+                    ? `${teamPa} PA${h.mlb ? ` · ${h.mlb.pa} MLB` : ""}`
+                    : `${h.age ? `Age ${Math.floor(h.age)} · ` : ""}${h.mlb ? `${teamPa} PA · ${h.mlb.pa} in MLB` : `${teamPa} plate appearances`}`}
                 </text>
                 <motion.rect y={ROW / 2 - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
                   initial={{ x: ax, width: 0 }} animate={{ x: lo, width: Math.max(hi - lo, 1) }}

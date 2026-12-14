@@ -1,14 +1,66 @@
 /* "Pick your team" page. The site's body doesn't scroll (the homepage is a 3D scene),
-   so this page scrolls inside its own wrapper. Colors and type come from index.css tokens. */
+   so this page scrolls inside its own wrapper. Colors come from index.css tokens.
+
+   Type: one family, Archivo, used at two widths. Headlines and team names use the
+   condensed heavy cut (a ballpark scoreboard); everything you read runs at normal width. */
 .wit {
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--color-night);
   color: var(--color-ink);
   font-family: var(--font-sans);
   line-height: 1.5;
+  scroll-padding-top: 132px; /* anchors land below the sticky toolbar */
 }
 .wit select { color-scheme: dark; }
+
+.wit-display {
+  font-stretch: 68%;
+  font-weight: 850;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+.wit-title {
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 1;
+}
+.wit-num { font-variant-numeric: tabular-nums; }
+
+/* Sticky toolbar: plain night background; it gains an edge and shadow only once stuck. */
+.wit-bar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: var(--color-night);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  container-type: inline-size;
+}
+.wit-bar[data-stuck="true"] {
+  border-bottom-color: var(--color-edge);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+.wit-bar-grid { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) auto; }
+.wit-bar-grid .wit-skills { grid-column: 1 / -1; }
+@container (min-width: 880px) {
+  .wit-bar-grid { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(200px, 250px); align-items: center; }
+  .wit-bar-grid .wit-skills { grid-column: auto; grid-row: 1; grid-column-start: 2; }
+  .wit-bar-grid .wit-skills > * { flex: 1 0 auto; }
+}
+
+/* Skills: one swipeable row on phones, snapping chip to chip. */
+.wit-skills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.wit-skills::-webkit-scrollbar { display: none; }
+.wit-skills > * { flex: none; scroll-snap-align: start; }
 
 .wit-tip {
   background: var(--color-surface);
@@ -18,6 +70,32 @@
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
 }
 
+/* Sections rise in as they scroll into view, driven by the scroll position itself
+   (no JavaScript). Browsers without scroll-driven animations just show them. */
+@keyframes wit-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  .wit-reveal {
+    animation: wit-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 45%;
+  }
+}
+
+/* Off-screen sections skip rendering until they're near. */
+.wit-defer { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+
+/* Team and view changes cross-fade through the View Transitions API; the team name
+   gets its own transition so it slides instead of blinking. */
+.wit-team-name { view-transition-name: wit-team-name; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+::view-transition-old(wit-team-name) { animation: wit-out 0.2s ease-in both; }
+::view-transition-new(wit-team-name) { animation: wit-in 0.3s ease-out both; }
+@keyframes wit-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes wit-in { from { opacity: 0; transform: translateY(12px); } }
+
 /* Keyboard focus on chart rows and dots. */
 .wit-row:focus-visible { stroke: var(--color-line-blue); stroke-width: 2px; }
 .wit-dot:focus-visible { stroke: var(--color-ink); }
@@ -25,4 +103,6 @@
 /* framer-motion honors reduced motion through <MotionConfig reducedMotion="user">. */
 @media (prefers-reduced-motion: reduce) {
   .wit * { transition: none !important; }
+  .wit-reveal { animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

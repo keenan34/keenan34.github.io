@@ -45,94 +45,93 @@ export default function ReportCard({ metric, org, orgName }) {
   const hits = pool.filter((h) => h.m[metric.key][INSIDE]).length;
 
   const narrow = width < 560;
-  const nameW = narrow ? 108 : 170;
+  const nameW = narrow ? 104 : 160;
   const x = linear(domain, [nameW + 8, width - 40]);
   const cx = (v) => Math.max(nameW + 8, Math.min(width - 40, x(v)));
   const key = `${season}-${scope}-${org}-${metric.key}`;
 
   return (
-    <section ref={ref} className="mt-16" aria-labelledby="report-card">
-      {/* Measured from the first render, so the chart is full width once the data arrives. */}
-      <div ref={box} aria-hidden="true" />
-      <h2 id="report-card" className="text-2xl font-bold text-ink">Report card: did the forecasts come true?</h2>
-      <p className="mt-2 max-w-2xl text-mist">
-        Before each season, the model forecast every Triple-A hitter using only earlier seasons. Then they played.
-      </p>
-
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Toggle value={season} onChange={setSeason} options={[[2026, "2026 season"], [2025, "2025 season"]]} label="Season" />
-        <Toggle value={scope} onChange={setScope} options={[["team", orgName], ["all", "All of MLB"]]} label="Teams" />
+    <section ref={ref} className="wit-reveal mt-20 grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-12" aria-labelledby="report-card">
+      <div className="lg:sticky lg:top-28 lg:self-start">
+        <h2 id="report-card" className="wit-title text-[clamp(2rem,5vw,2.75rem)] text-ink">Report card</h2>
+        <p className="mt-3 text-mist">
+          Before each season, the model forecast every Triple-A hitter using only earlier seasons. Then they played.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Toggle value={season} onChange={setSeason} options={[[2026, "2026"], [2025, "2025"]]} label="Season" />
+          <Toggle value={scope} onChange={setScope} options={[["team", orgName], ["all", "All of MLB"]]} label="Teams" />
+        </div>
+        {card && (
+          <>
+            <div className="mt-6 border-t border-edge pt-5">
+              <AnimatePresence mode="wait">
+                <motion.p key={key} className="wit-title wit-num text-6xl text-ink"
+                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                  {hits}<span className="text-3xl text-mist"> of {pool.length}</span>
+                </motion.p>
+              </AnimatePresence>
+              <p className="mt-2 text-ink">
+                landed inside their forecast range for {metric.label.toLowerCase()}.{" "}
+                <span className="text-mist">A good 80% range catches about {Math.round(pool.length * 0.8)}.</span>
+              </p>
+            </div>
+          </>
+        )}
       </div>
 
-      {!card ? (
-        <p className="mt-6 text-mist">Loading…</p>
-      ) : (
-        <>
-          <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-3">
-            <AnimatePresence mode="wait">
-              <motion.p key={key} className="text-5xl font-extrabold text-ink tabular-nums"
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                {hits} <span className="text-2xl font-bold text-mist">of {pool.length}</span>
-              </motion.p>
-            </AnimatePresence>
-            <p className="pb-1.5 text-ink">
-              landed inside their forecast range for {metric.label.toLowerCase()}
-              <span className="block text-sm text-mist">A good 80% range catches about {Math.round(pool.length * 0.8)}.</span>
-            </p>
-          </div>
-
-          <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-mist">
-            <span className="inline-flex items-center gap-2"><svg width="30" height="14" aria-hidden="true"><rect x="1" y="2" width="28" height="10" rx="5" fill={C.mlb} fillOpacity="0.3" /><circle cx="15" cy="7" r="3.5" fill={C.mlb} /></svg>Forecast before the season</span>
-            <span className="inline-flex items-center gap-2"><svg width="14" height="14" aria-hidden="true"><path d="M7 1 L13 7 L7 13 L1 7 Z" fill={C.ink} /></svg>What really happened</span>
-            <span>Ranges include one season's luck, so they're wider.</span>
-          </p>
-
-          <div className="mt-4">
-            {rows.length === 0 ? (
-              <p className="text-mist">No {orgName} hitters with {MIN_TRIALS}+ {metric.trials} in this test. Try “All of MLB”.</p>
-            ) : (
-              <svg key={key} width={width} height={rows.length * ROW + 28} role="img" className="block"
-                aria-label={`${hits} of ${pool.length} hitters landed inside their forecast range.`}>
-                {x.ticks(narrow ? 4 : 6).map((t) => (
-                  <g key={t}>
-                    <line x1={x(t)} x2={x(t)} y1={0} y2={rows.length * ROW} stroke={C.edge} />
-                    <text x={x(t)} y={rows.length * ROW + 18} fill={C.mist} fontSize="11" textAnchor="middle">{pct(t, 0)}</text>
-                  </g>
-                ))}
-                {rows.map((h, i) => {
-                  const v = h.m[metric.key];
-                  const y = i * ROW + ROW / 2;
-                  const delay = Math.min(i * 0.06, 1.2);
-                  return (
-                    <g key={h.id}>
-                      <text x={4} y={y - 2} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600">{short(h.name, narrow ? 15 : 24)}</text>
-                      <text x={4} y={y + 12} fill={C.mist} fontSize="11">{v[N]} {narrow ? "" : metric.trials}</text>
-                      <motion.rect y={y - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
-                        initial={{ x: cx(v[FORECAST]), width: 0 }} animate={{ x: cx(v[LOW]), width: cx(v[HIGH]) - cx(v[LOW]) }}
-                        transition={{ duration: 0.5, delay }} />
-                      <motion.circle cy={y} r={3.5} fill={C.mlb} cx={cx(v[FORECAST])}
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay }} />
-                      <motion.path d={`M${cx(v[ACTUAL])} ${y - 7} l7 7 l-7 7 l-7 -7 Z`} fill={C.ink} stroke={C.night} strokeWidth={1.5}
-                        initial={{ opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }}
-                        transition={{ type: "spring", stiffness: 260, damping: 16, delay: delay + 0.45 }} />
-                      <motion.g initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: delay + 0.8 }} style={{ transformOrigin: `${width - 20}px ${y}px` }}>
-                        {v[INSIDE] ? (
-                          <Check x={width - 30} y={y - 9} width={18} height={18} color={C.mlb} aria-hidden="true" />
-                        ) : (
-                          <X x={width - 30} y={y - 9} width={18} height={18} color={C.aaa} aria-hidden="true" />
-                        )}
-                      </motion.g>
-                      <title>{`${h.name}: forecast ${pct(v[FORECAST])} (range ${pct(v[LOW])}–${pct(v[HIGH])}), actual ${pct(v[ACTUAL])} in ${v[N]} ${metric.trials}. ${v[INSIDE] ? "Inside" : "Outside"} the range.`}</title>
-                    </g>
-                  );
-                })}
-              </svg>
-            )}
-          </div>
-          {scope === "all" && <p className="mt-2 text-sm text-mist">Showing the 25 hitters with the most {metric.trials}; the count covers all {pool.length}.</p>}
-        </>
-      )}
+      <div className="min-w-0">
+        {/* Measured from the first render, so the chart is full width once the data arrives. */}
+        <div ref={box} aria-hidden="true" />
+        <p className="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-mist">
+          <span className="inline-flex items-center gap-2"><svg width="30" height="14" aria-hidden="true"><rect x="1" y="2" width="28" height="10" rx="5" fill={C.mlb} fillOpacity="0.3" /><circle cx="15" cy="7" r="3.5" fill={C.mlb} /></svg>Forecast before the season</span>
+          <span className="inline-flex items-center gap-2"><svg width="14" height="14" aria-hidden="true"><path d="M7 1 L13 7 L7 13 L1 7 Z" fill={C.ink} /></svg>What really happened</span>
+          <span>Ranges include one season's luck, so they're wider.</span>
+        </p>
+        {!card ? (
+          <p className="text-mist">Loading…</p>
+        ) : rows.length === 0 ? (
+          <p className="text-mist">No {orgName} hitters with {MIN_TRIALS}+ {metric.trials} in this test. Try “All of MLB”.</p>
+        ) : (
+          <svg key={key} width={width} height={rows.length * ROW + 28} role="img" className="block"
+            aria-label={`${hits} of ${pool.length} hitters landed inside their forecast range.`}>
+            {x.ticks(narrow ? 4 : 6).map((t) => (
+              <g key={t}>
+                <line x1={x(t)} x2={x(t)} y1={0} y2={rows.length * ROW} stroke={C.edge} />
+                <text x={x(t)} y={rows.length * ROW + 18} fill={C.mist} fontSize="11" textAnchor="middle">{pct(t, 0)}</text>
+              </g>
+            ))}
+            {rows.map((h, i) => {
+              const v = h.m[metric.key];
+              const y = i * ROW + ROW / 2;
+              const delay = Math.min(i * 0.06, 1.2);
+              return (
+                <g key={h.id}>
+                  <text x={nameW - 6} y={y - 2} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600" textAnchor="end">{short(h.name, narrow ? 14 : 24)}</text>
+                  <text x={nameW - 6} y={y + 12} fill={C.mist} fontSize="11" textAnchor="end">{v[N]} {narrow ? "" : metric.trials}</text>
+                  <motion.rect y={y - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
+                    initial={{ x: cx(v[FORECAST]), width: 0 }} animate={{ x: cx(v[LOW]), width: cx(v[HIGH]) - cx(v[LOW]) }}
+                    transition={{ duration: 0.5, delay }} />
+                  <motion.circle cy={y} r={3.5} fill={C.mlb} cx={cx(v[FORECAST])}
+                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay }} />
+                  <motion.path d={`M${cx(v[ACTUAL])} ${y - 7} l7 7 l-7 7 l-7 -7 Z`} fill={C.ink} stroke={C.night} strokeWidth={1.5}
+                    initial={{ opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 16, delay: delay + 0.45 }} />
+                  <motion.g initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: delay + 0.8 }} style={{ transformOrigin: `${width - 20}px ${y}px` }}>
+                    {v[INSIDE] ? (
+                      <Check x={width - 30} y={y - 9} width={18} height={18} color={C.mlb} aria-hidden="true" />
+                    ) : (
+                      <X x={width - 30} y={y - 9} width={18} height={18} color={C.aaa} aria-hidden="true" />
+                    )}
+                  </motion.g>
+                  <title>{`${h.name}: forecast ${pct(v[FORECAST])} (range ${pct(v[LOW])}–${pct(v[HIGH])}), actual ${pct(v[ACTUAL])} in ${v[N]} ${metric.trials}. ${v[INSIDE] ? "Inside" : "Outside"} the range.`}</title>
+                </g>
+              );
+            })}
+          </svg>
+        )}
+        {card && scope === "all" && <p className="mt-2 text-sm text-mist">Showing the 25 hitters with the most {metric.trials}; the count covers all {pool.length}.</p>}
+      </div>
     </section>
   );
 }

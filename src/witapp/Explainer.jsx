@@ -53,7 +53,7 @@ export default function Explainer({ h, metric }) {
   const rangeRight = rangeEnd + 100 < width;
 
   return (
-    <div ref={ref} className="rounded-[var(--radius-ui)] border border-edge bg-surface/60 p-4 sm:p-5">
+    <div ref={ref} className="rounded-[var(--radius-ui)] border border-edge bg-surface p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-mist">How to read the chart</p>
         <button type="button" onClick={() => { setStep(0); setRun((r) => r + 1); }}

@@ -21,26 +21,32 @@ export const TRIALS = 0, AAA = 1, MED = 2, P10 = 3, P90 = 4;
 // Plain-English definitions for someone who has never seen these stats.
 export const SKILLS = {
   k_pct: {
+    short: "Strikeouts",
     trials: "plate appearances",
     what: "How often his turn at bat ends in a strikeout.",
   },
   bb_pct: {
+    short: "Walks",
     trials: "plate appearances",
     what: "How often his turn at bat ends in a walk (four balls). Intentional walks don't count.",
   },
   chase: {
+    short: "Chase",
     trials: "pitches outside the strike zone",
     what: "How often he swings at pitches outside the strike zone.",
   },
   z_contact: {
+    short: "Contact",
     trials: "swings at strikes",
     what: "When he swings at a pitch in the strike zone, how often he hits it (fair or foul) instead of missing.",
   },
   hard_hit: {
+    short: "Hard-hit",
     trials: "balls in play",
     what: "How often a ball he puts in play comes off the bat at 95 mph or faster.",
   },
   barrel: {
+    short: "Barrels",
     trials: "balls in play",
     what: "How often he hits the ball at the ideal speed and angle, the kind of contact that usually becomes an extra-base hit or a home run.",
   },
@@ -73,6 +79,22 @@ export function niceTicks(lo, hi, n) {
 }
 
 // A fixed x range per skill, shared by every team, so switching teams never rescales the axis.
+// The x range for one team: just wide enough for its hitters, its averages and any real MLB
+// results with a solid sample, so the chart has no dead space. A lone tiny sample can fall
+// outside it; the chart pins that mark to the edge.
+export function teamDomain(rows, metric) {
+  const vals = [metric.leagueAAA, metric.leagueMLB];
+  for (const h of rows) {
+    const v = h.m[metric.key];
+    vals.push(v[P10], v[P90]);
+    if (v[AAA] != null && v[TRIALS] >= 50) vals.push(v[AAA]);
+    const mlb = h.mlb?.m[metric.key];
+    if (mlb && mlb[0] >= 50 && mlb[1] != null) vals.push(mlb[1]);
+  }
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.05;
+  return [Math.max(0, lo - pad), Math.min(1, hi + pad)];
+}
+
 export function metricDomains(data) {
   const out = {};
   for (const m of data.metrics) {
@@ -83,7 +105,7 @@ export function metricDomains(data) {
       if (v[AAA] != null && v[TRIALS] >= 50) vals.push(v[AAA]);
     }
     vals.sort((a, b) => a - b);
-    let lo = quantile(vals, 0.003), hi = quantile(vals, 0.997);
+    let lo = quantile(vals, 0.01), hi = quantile(vals, 0.99);
     const pad = (hi - lo) * 0.04;
     lo = Math.max(0, lo - pad);
     hi = Math.min(1, hi + pad);

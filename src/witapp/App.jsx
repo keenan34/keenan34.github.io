@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Search as SearchIcon, X } from "lucide-react";
 import Explainer from "./Explainer.jsx";
-import JumpChart from "./JumpChart.jsx";
+import JumpChart, { diamond } from "./JumpChart.jsx";
 import Landscape from "./Landscape.jsx";
 import PlayerPanel from "./PlayerPanel.jsx";
 import Proof from "./Proof.jsx";
 import ReportCard from "./ReportCard.jsx";
-import { diamond } from "./JumpChart.jsx";
 import TeamTable from "./TeamTable.jsx";
 import {
-  AAA, C, DATA_URL, MED, SKILLS, TRIALS, density, fold, metricDomains, quantile, readHash, writeHash,
+  AAA, C, DATA_URL, MED, SKILLS, TRIALS, density, teamDomain, fold, metricDomains, quantile, readHash, writeHash,
 } from "./data.js";
 
 const DEFAULT_TEAM = "CLT";
@@ -18,6 +18,15 @@ const DEFAULT_TEAM = "CLT";
 // Antonacci, a short Triple-A stint and then a full season with the White Sox.
 const FEATURED = { CLT: "Sam Antonacci" };
 const VIEWS = [["chart", "Team chart"], ["table", "Table"], ["field", "All of Triple-A"]];
+const control = "rounded-[var(--radius-ui)] border border-edge bg-surface text-ink";
+const link = "text-ink underline decoration-mist underline-offset-4 hover:decoration-ink";
+
+// Swaps whole views (a new team, a new layout) inside a View Transition where the browser
+// has one, so the page cross-fades instead of jumping. Elsewhere it's a plain state update.
+function transition(update) {
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
+  document.startViewTransition(() => flushSync(update));
+}
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -59,8 +68,8 @@ export default function App() {
 
   useEffect(() => { if (model) writeHash({ team: teamCode, metric: metric.key, player: opened?.id }); }, [model, teamCode, metric, opened]);
 
-  if (error) return <Shell><p className="text-mist">Couldn't load the forecasts ({error}). The raw file is <a className="underline" href="/will-it-translate/prereg_2027_all/aaa_2027.csv">here</a>.</p></Shell>;
-  if (!model) return <Shell><p className="text-mist">Loading 565 hitters…</p></Shell>;
+  if (error) return <Shell><p className="p-8 text-mist">Couldn't load the forecasts ({error}). The raw file is <a className="underline" href="/will-it-translate/prereg_2027_all/aaa_2027.csv">here</a>.</p></Shell>;
+  if (!model) return <Shell><p className="p-8 text-mist">Loading 565 hitters…</p></Shell>;
 
   const t = model.teams.find((x) => x.abbr === teamCode);
   const rows = data.hitters
@@ -70,137 +79,146 @@ export default function App() {
   const best = rows[0];
   const example = pickExample(rows, metric.key, FEATURED[teamCode]);
   const skill = SKILLS[metric.key];
-  const link = "text-ink underline decoration-mist underline-offset-4 hover:decoration-ink";
+  const pickTeam = (code) => transition(() => { setTeam(code); setOpen(null); });
 
   return (
     <Shell>
-      <header className="max-w-3xl">
-        <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-mist">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+        <nav className="flex items-center justify-between gap-4 py-5 text-sm text-mist">
           <a className="hover:text-ink" href="https://www.keenanjajeh.com/">← keenanjajeh.com</a>
-          <a className="hover:text-ink" href="/will-it-translate/">The write-up</a>
-          <a className="hover:text-ink" href="https://github.com/keenan34/will-it-translate">Code on GitHub</a>
+          <span className="flex gap-4">
+            <a className="hover:text-ink" href="/will-it-translate/">Write-up</a>
+            <a className="hover:text-ink" href="https://github.com/keenan34/will-it-translate">Code</a>
+          </span>
         </nav>
-        <motion.h1 className="mt-5 text-4xl font-extrabold tracking-tight text-ink sm:text-6xl"
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          Will it translate?
-        </motion.h1>
-        <motion.p className="mt-3 text-xl text-ink sm:text-2xl"
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
-          Triple-A is one step below the major leagues.{" "}
-          <span className="text-mist">How will its hitters do in MLB next year?</span>
-        </motion.p>
-      </header>
 
-      {example && (
-        <motion.div className="mt-8 max-w-3xl" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}>
-          <Explainer h={example} metric={metric} />
-        </motion.div>
-      )}
+        <header className="grid items-center gap-6 pt-2 pb-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:pt-6 lg:pb-12">
+          <div className="min-w-0">
+            <motion.h1 className="wit-display text-[clamp(3.6rem,13vw,7.25rem)] text-ink"
+              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
+              Will it<br />translate?
+            </motion.h1>
+            <motion.p className="mt-5 max-w-md text-lg leading-snug text-ink sm:text-xl"
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
+              Triple-A is one step below the major leagues.{" "}
+              <span className="text-mist">Here's how every 2026 Triple-A hitter should hit in MLB next year.</span>
+            </motion.p>
+          </div>
+          {example && (
+            <motion.div className="min-w-0" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }}>
+              <Explainer h={example} metric={metric} />
+            </motion.div>
+          )}
+        </header>
+      </div>
 
-      <section className="mt-10 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-label="Choose a team or hitter">
-        <label className="block">
-          <span className="text-sm text-mist">Pick a team</span>
-          <select value={teamCode} onChange={(e) => { setTeam(e.target.value); setOpen(null); }}
-            className="mt-1 w-full rounded-[var(--radius-ui)] border border-edge bg-surface px-3 py-2.5 text-ink">
+      <Toolbar>
+        <label className="min-w-0">
+          <span className="sr-only">Team</span>
+          <select value={teamCode} onChange={(e) => pickTeam(e.target.value)}
+            className={`${control} w-full truncate px-3 py-2.5`}>
             {model.teams.map((x) => (
               <option key={x.abbr} value={x.abbr}>{x.org_name}: {x.name}</option>
             ))}
           </select>
         </label>
         <Search hitters={data.hitters} teams={model.teams}
-          onPick={(h) => { setTeam(h.primary); setOpen(h.id); }} />
-      </section>
-
-      <section className="mt-6">
-        <div role="tablist" aria-label="Skill" className="flex flex-wrap gap-2">
+          onPick={(h) => transition(() => { setTeam(h.primary); setOpen(h.id); })} />
+        <div role="tablist" aria-label="Skill" className="wit-skills">
           {model.metrics.map((m) => (
             <button key={m.key} type="button" role="tab" aria-selected={m.key === metric.key}
               onClick={() => setMetricKey(m.key)}
-              className={`rounded-[var(--radius-ui)] border px-3 py-1.5 text-sm transition ${m.key === metric.key ? "border-ink bg-ink text-night" : "border-edge text-mist hover:border-mist hover:text-ink"}`}>
-              {m.label}
+              className={`rounded-[var(--radius-ui)] border px-3 py-2 text-sm transition ${m.key === metric.key ? "border-ink bg-ink font-semibold text-night" : "border-edge text-mist hover:border-mist hover:text-ink"}`}>
+              {SKILLS[m.key].short}
             </button>
           ))}
         </div>
-        <AnimatePresence mode="wait">
-          <motion.p key={metric.key} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink"
-            initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2 }}>
-            <span>{skill.what}</span>
-            <span className="inline-flex items-center gap-1 rounded-[var(--radius-ui)] border border-edge px-2 py-0.5 text-sm text-mist">
-              {metric.higherIsBetter ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}
-              {metric.higherIsBetter ? "Higher is better" : "Lower is better"}
-            </span>
-          </motion.p>
-        </AnimatePresence>
+      </Toolbar>
 
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
+      <main className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+        <section className="pt-8" aria-labelledby="team-name">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="team-name" className="wit-title wit-team-name text-[clamp(2.25rem,6vw,3.5rem)] text-ink">{t.name}</h2>
+              <p className="mt-2 text-mist">{t.org_name} farm team · {rows.length} hitters</p>
+            </div>
+            <div role="group" aria-label="View" className="grid grid-cols-3 rounded-[var(--radius-ui)] border border-edge p-0.5 sm:flex">
+              {VIEWS.map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={view === key} onClick={() => transition(() => setView(key))}
+                  className={`rounded-[5px] px-3 py-1.5 text-sm transition ${view === key ? "bg-surface font-semibold text-ink" : "text-mist hover:text-ink"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-3 border-y border-edge py-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8">
             <AnimatePresence mode="wait">
-              <motion.h2 key={teamCode} className="text-3xl font-bold text-ink"
-                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-                {t.name}
-              </motion.h2>
+              <motion.p key={metric.key} className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
+                initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.18 }}>
+                <span className="font-semibold text-ink">{metric.label}.</span>
+                <span className="text-ink">{skill.what}</span>
+                <span className="inline-flex items-center gap-1 text-sm text-mist">
+                  {metric.higherIsBetter ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}
+                  {metric.higherIsBetter ? "Higher is better" : "Lower is better"}
+                </span>
+              </motion.p>
             </AnimatePresence>
-            <p className="mt-1 text-mist">{t.org_name} farm team · {rows.length} hitters</p>
             {best && (
-              <p className="mt-2 text-ink">
-                Best forecast:{" "}
-                <button type="button" className="font-semibold underline decoration-mist underline-offset-4 hover:decoration-ink"
+              <p className="text-sm text-mist md:text-right">
+                Best forecast{" "}
+                <button type="button" className="ml-1 font-semibold text-ink underline decoration-mist underline-offset-4 hover:decoration-ink"
                   onClick={() => setOpen(best.id)}>{best.name}</button>
-                <span className="text-mist">, {pctr(best.m[metric.key][MED])}</span>
+                <span className="wit-num ml-1.5 text-ink">{pctr(best.m[metric.key][MED])}</span>
               </p>
             )}
           </div>
-          <div role="group" aria-label="View" className="flex rounded-[var(--radius-ui)] border border-edge p-0.5">
-            {VIEWS.map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-                className={`rounded-[5px] px-3 py-1.5 text-sm transition ${view === key ? "bg-surface text-ink" : "text-mist hover:text-ink"}`}>
-                {label}
-              </button>
-            ))}
+
+          {view !== "table" && <Legend view={view} team={t.name} />}
+
+          <div className="mt-3">
+            {view === "chart" && (
+              <JumpChart rows={rows} metric={metric} domain={teamDomain(rows, metric)} teamAbbr={teamCode}
+                onSelect={(h) => setOpen(h.id)} selectedId={opened?.id} />
+            )}
+            {view === "table" && (
+              <div className="mt-3">
+                <TeamTable rows={rows} metrics={model.metrics} teamAbbr={teamCode} onSelect={(h) => setOpen(h.id)} />
+              </div>
+            )}
+            {view === "field" && (
+              <>
+                <label className="mb-2 flex items-center gap-2 text-sm text-mist">
+                  Compare with
+                  <select value={ym.key} onChange={(e) => setYKey(e.target.value)} className={`${control} px-2 py-1`}>
+                    {model.metrics.filter((m) => m.key !== metric.key).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+                  </select>
+                </label>
+                <Landscape hitters={data.hitters} teamIds={teamIds} teams={model.teams} xm={metric} ym={ym}
+                  xDomain={model.medianDomains[metric.key]} yDomain={model.medianDomains[ym.key]}
+                  onSelect={(h) => setOpen(h.id)} />
+              </>
+            )}
           </div>
-        </div>
+          <p className="mt-3 text-sm text-mist">Tap any hitter to see all six skills.</p>
+        </section>
 
-        {view !== "table" && <Legend view={view} metric={metric} team={t.name} />}
+        <ReportCard metric={metric} org={t.org} orgName={t.org_name} />
 
-        <div className="mt-4">
-          {view === "chart" && (
-            <JumpChart rows={rows} metric={metric} domain={model.domains[metric.key]} teamAbbr={teamCode}
-              onSelect={(h) => setOpen(h.id)} selectedId={opened?.id} />
-          )}
-          {view === "table" && (
-            <TeamTable rows={rows} metrics={model.metrics} teamAbbr={teamCode} onSelect={(h) => setOpen(h.id)} />
-          )}
-          {view === "field" && (
-            <>
-              <label className="mb-3 flex items-center gap-2 text-sm text-mist">
-                Compare with
-                <select value={ym.key} onChange={(e) => setYKey(e.target.value)}
-                  className="rounded-[var(--radius-ui)] border border-edge bg-surface px-2 py-1 text-ink">
-                  {model.metrics.filter((m) => m.key !== metric.key).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
-                </select>
-              </label>
-              <Landscape hitters={data.hitters} teamIds={teamIds} teams={model.teams} xm={metric} ym={ym}
-                xDomain={model.medianDomains[metric.key]} yDomain={model.medianDomains[ym.key]}
-                onSelect={(h) => setOpen(h.id)} />
-            </>
-          )}
-        </div>
-        <p className="mt-3 text-sm text-mist">Tap any hitter to see all six skills.</p>
-      </section>
+        <Proof metrics={model.metrics} sha={data.meta.forecast_sha256} />
 
-      <ReportCard metric={metric} org={t.org} orgName={t.org_name} />
-
-      <Proof metrics={model.metrics} sha={data.meta.forecast_sha256} />
-
-      <footer className="mt-12 max-w-3xl text-sm text-mist">
-        <p>
-          A forecast is a hitter's skill level in MLB, not a guaranteed stat line, and it doesn't say who gets called up.
-          Covers hitters with 100+ Triple-A plate appearances in 2026. The <a className={link} href="/will-it-translate/">write-up</a>{" "}
-          explains how it works. Data: Baseball Savant, MLB Stats API. Built by{" "}
-          <a className={link} href="https://www.keenanjajeh.com/">Keenan Jajeh</a>.
-        </p>
-      </footer>
+        <footer className="wit-reveal mt-16 grid gap-6 border-t border-edge py-8 text-sm text-mist md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-12">
+          <p className="max-w-2xl">
+            A forecast is a hitter's skill level in MLB, not a guaranteed stat line, and it doesn't say who gets called up.
+            It covers hitters with 100+ Triple-A plate appearances in 2026. Data from Baseball Savant and the MLB Stats API.
+          </p>
+          <p className="flex flex-col gap-1.5 md:items-end">
+            <a className={link} href="/will-it-translate/">How the model works</a>
+            <a className={link} href="https://github.com/keenan34/will-it-translate">Code on GitHub</a>
+            <a className={link} href="https://www.keenanjajeh.com/">Built by Keenan Jajeh</a>
+          </p>
+        </footer>
+      </main>
 
       <AnimatePresence>
         {opened && (
@@ -214,8 +232,8 @@ export default function App() {
 
 const pctr = (x) => `${(100 * x).toFixed(1)}%`;
 
-// The walkthrough's example: the team's hitter whose Triple-A-to-MLB jump is easiest to see
-// (a solid sample and the biggest move), so the animation has room to show each piece.
+// The walkthrough's example: the featured hitter if his team is showing, otherwise the team's
+// hitter whose Triple-A-to-MLB jump is easiest to see (a solid sample and the biggest move).
 function pickExample(rows, key, featured) {
   const star = rows.find((h) => h.name === featured && h.m[key][AAA] != null && h.m[key][TRIALS] > 0);
   if (star) return star;
@@ -234,14 +252,34 @@ function pickExample(rows, key, featured) {
 function Shell({ children }) {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="wit">
-        <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-8 sm:pt-10">{children}</main>
-      </div>
+      <div className="wit">{children}</div>
     </MotionConfig>
   );
 }
 
-function Legend({ view, metric, team }) {
+// The team / skill / search bar sticks to the top while you read. A sentinel just above it
+// tells an IntersectionObserver when it has stuck, and only then does it draw an edge.
+function Toolbar({ children }) {
+  const sentinel = useRef(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const root = sentinel.current?.closest(".wit");
+    if (!root) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { root, threshold: 0 });
+    io.observe(sentinel.current);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <>
+      <div ref={sentinel} aria-hidden="true" className="h-px" />
+      <div className="wit-bar" data-stuck={stuck}>
+        <div className="wit-bar-grid mx-auto w-full max-w-6xl px-4 py-3 sm:px-8">{children}</div>
+      </div>
+    </>
+  );
+}
+
+function Legend({ view, team }) {
   const item = "inline-flex items-center gap-2";
   if (view === "field") {
     return (
@@ -254,40 +292,59 @@ function Legend({ view, metric, team }) {
   }
   return (
     <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-mist">
-      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill={C.night} stroke={C.aaa} strokeWidth="2" /></svg>2026 in Triple-A</span>
-      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill={C.mlb} /></svg>2027 MLB forecast</span>
+      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill={C.night} stroke={C.aaa} strokeWidth="2" /></svg>2026 Triple-A</span>
+      <span className={item}><svg width="14" height="14" aria-hidden="true"><path d={diamond(7, 7, 6)} fill={C.ink} /></svg>2026 MLB, if called up</span>
+      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill={C.mlb} /></svg>2027 forecast</span>
       <span className={item}><svg width="30" height="14" aria-hidden="true"><rect x="1" y="2" width="28" height="10" rx="5" fill={C.mlb} fillOpacity="0.3" /></svg>Likely range</span>
-      <span className={item}><svg width="14" height="14" aria-hidden="true"><path d={diamond(7, 7, 6)} fill={C.ink} /></svg>2026 in MLB, if called up</span>
       <span className="text-ink">Best at the top</span>
     </p>
   );
 }
 
+// Search across every hitter. On phones it folds into a button so the sticky bar stays short;
+// opening it covers the bar's first row with a full-width field.
 function Search({ hitters, teams, onPick }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(false);
   const box = useRef();
   const name = (abbr) => teams.find((t) => t.abbr === abbr)?.name ?? abbr;
   const results = q.trim().length < 2 ? [] : hitters.filter((h) => fold(h.name).includes(fold(q.trim()))).slice(0, 8);
-  const pick = (h) => { onPick(h); setQ(""); box.current?.blur(); };
+  const pick = (h) => { onPick(h); setQ(""); setOpen(false); box.current?.blur(); };
+  useEffect(() => { if (open) box.current?.focus(); }, [open]);
   return (
-    <div className="relative">
-      <label className="block">
-        <span className="text-sm text-mist">Or find a hitter</span>
-        <input ref={box} value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }} type="search"
-          placeholder="Type a name" autoComplete="off" role="combobox"
-          aria-expanded={results.length > 0} aria-controls="wit-results"
-          aria-activedescendant={results.length ? `wit-r-${results[active]?.id}` : undefined}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { setActive((a) => Math.min(a + 1, results.length - 1)); e.preventDefault(); }
-            if (e.key === "ArrowUp") { setActive((a) => Math.max(a - 1, 0)); e.preventDefault(); }
-            if (e.key === "Enter" && results[active]) pick(results[active]);
-            if (e.key === "Escape") setQ("");
-          }}
-          className="mt-1 w-full rounded-[var(--radius-ui)] border border-edge bg-surface px-3 py-2.5 text-ink placeholder:text-mist/70" />
-      </label>
+    <div className="relative sm:w-56 lg:w-auto">
+      <button type="button" onClick={() => setOpen(true)} aria-label="Find a hitter"
+        className={`${control} grid h-full min-h-[42px] w-[42px] place-items-center text-mist hover:text-ink sm:hidden`}>
+        <SearchIcon size={18} aria-hidden="true" />
+      </button>
+      <div className={`${open ? "fixed inset-x-4 top-3 z-30 flex" : "hidden"} items-center gap-2 sm:static sm:flex`}>
+        <label className="relative block min-w-0 flex-1">
+          <span className="sr-only">Find a hitter</span>
+          <SearchIcon size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mist" />
+          <input ref={box} value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }} type="search"
+            placeholder="Find a hitter" autoComplete="off" role="combobox"
+            aria-expanded={results.length > 0} aria-controls="wit-results"
+            aria-activedescendant={results.length ? `wit-r-${results[active]?.id}` : undefined}
+            onBlur={() => { if (!q) setOpen(false); }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { setActive((a) => Math.min(a + 1, results.length - 1)); e.preventDefault(); }
+              if (e.key === "ArrowUp") { setActive((a) => Math.max(a - 1, 0)); e.preventDefault(); }
+              if (e.key === "Enter" && results[active]) pick(results[active]);
+              if (e.key === "Escape") { setQ(""); setOpen(false); }
+            }}
+            className={`${control} w-full py-2.5 pr-3 pl-9 placeholder:text-mist/80`} />
+        </label>
+        {open && (
+          <button type="button" onClick={() => { setQ(""); setOpen(false); }} aria-label="Close search"
+            className={`${control} grid h-[42px] w-[42px] shrink-0 place-items-center text-mist sm:hidden`}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {results.length > 0 && (
-        <ul id="wit-results" role="listbox" className="absolute inset-x-0 z-20 mt-1 overflow-hidden rounded-[var(--radius-ui)] border border-edge bg-surface shadow-xl shadow-black/50">
+        <ul id="wit-results" role="listbox"
+          className="fixed inset-x-4 top-16 z-30 overflow-hidden rounded-[var(--radius-ui)] border border-edge bg-surface shadow-xl shadow-black/50 sm:absolute sm:inset-x-0 sm:top-full sm:mt-1">
           {results.map((h, i) => (
             <li key={h.id} id={`wit-r-${h.id}`} role="option" aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}
