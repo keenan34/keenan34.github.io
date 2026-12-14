@@ -1,0 +1,25 @@
+body.quarto-light {
+  --bs-body-font-family: "Gowun Dodum", "Archivo", sans-serif;
+  --bs-font-sans-serif: var(--bs-body-font-family);
+  font-family: var(--bs-body-font-family);
+  font-synthesis: none;
+  --page-offset: -12px;
+}
+
+.quarto-light p:has(math[display="block"]) { overflow-x: auto; contain: inline-size; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wit-arrival #quarto-content,
+  .wit-arrival .wit:has(#team-name) {
+    animation: wit-arrive 340ms cubic-bezier(.2,.7,.2,1) backwards;
+  }
+}
+
+@keyframes wit-arrive {
+  from { opacity: 0; transform: translateY(var(--page-offset, 12px)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 700px) {
+  .quarto-light table.table { display: block; overflow-x: auto; }
+}
