@@ -8,14 +8,13 @@ export const person = {
   photo: "./keenan-hat.jpg",
   photoAlt: "Keenan Jajeh smiling in a black cowboy hat against a blue backdrop",
   pitch:
-    "I’m a full-stack developer with a CS degree from DePaul, focused on data engineering and the systems that turn messy data into something people can actually use. I build end to end, from PostgreSQL schemas and Node, Go and Python services to React front ends, and I build AI into products too.",
+    "I build web apps end to end, from React front ends to Node, Go and Python services on PostgreSQL. I also build AI into products: LLM scoring, embeddings, and agents that fill out real forms. Give me a problem and I’ll find a way to build it.",
   about: [
-    "I’m from Chicago, and most of what I build sits across the whole stack: a database schema I’ve thought hard about, an API that does what it says, and an interface that feels natural to use. I’m just as comfortable with the networking and troubleshooting that come with shipping and running things.",
-    "The project that showed me I like data work is the IFNBL league platform. Its ETL pipeline takes messy per-game box scores, cleans and normalizes them, and loads them into a schema you can query. It’s a smaller version of the problem every sports-data company solves.",
+    "I’m a software developer from Chicago. Most of what I build sits across the whole stack: a database schema I’ve thought hard about, an API that does what it says, and an interface that feels natural to use. I care about clear code that someone else can maintain.",
     "I use AI tools every day, and the job agent in my multi-app platform is where I’ve pushed LLMs and embeddings furthest.",
     "Outside of work I do photography and videography, build PCs, and look for anything in sports that can be counted. That last one keeps turning into projects.",
   ],
-  openTo: "Open to full-stack, data engineering and software engineering roles in Chicago, remote, or with relocation.",
+  openTo: "Open to full-stack, data engineering and software engineering roles, in Chicago or remote.",
 };
 
 export const links = {
