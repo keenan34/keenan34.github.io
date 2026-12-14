@@ -8,14 +8,14 @@ export const person = {
   photo: "./keenan-hat.jpg",
   photoAlt: "Keenan Jajeh smiling in a black cowboy hat against a blue backdrop",
   pitch:
-    "I’m a full-stack developer with a CS degree from DePaul, focused on data engineering and the systems that turn messy data into something people can actually use. I build end to end, from PostgreSQL schemas and Node, Go and Python services to React front ends, and I build AI into products too.",
+    "I’m a full-stack developer with a CS degree from DePaul, focused on data engineering and the systems that turn messy data into something people can actually use.",
   about: [
-    "I’m from Chicago, and most of what I build sits across the whole stack: a database schema I’ve thought hard about, an API that does what it says, and an interface that feels natural to use. I’m just as comfortable with the networking and troubleshooting that come with shipping and running things.",
-    "The project that showed me I like data work is the IFNBL league platform. Its ETL pipeline takes messy per-game box scores, cleans and normalizes them, and loads them into a schema you can query. It’s a smaller version of the problem every sports-data company solves.",
+    "My strongest project is a basketball league platform I built end to end: React front end, Node/Express API, PostgreSQL, JWT auth, and real-time updates over Socket.IO. The part I’m most proud of is the ETL pipeline behind it, which ingests game and player data from feeds, cleans and normalizes it, and loads it into a schema you can query. It’s a smaller version of the problem every sports-data company solves, and building it is how I learned I like this work.",
+    "I’m comfortable moving across the stack: API development, relational data modeling, front-end React, and the networking and troubleshooting that comes with actually shipping and running things.",
     "I use AI tools every day, and the job agent in my multi-app platform is where I’ve pushed LLMs and embeddings furthest.",
     "Outside of work I do photography and videography, build PCs, and look for anything in sports that can be counted. That last one keeps turning into projects.",
   ],
-  openTo: "Open to full-stack, data engineering and software engineering roles in Chicago, remote, or with relocation.",
+  openTo: "Chicago area, open to remote and relocation. If you’re building data or full-stack tools and want someone who ships and learns fast, reach out.",
 };
 
 export const links = {
