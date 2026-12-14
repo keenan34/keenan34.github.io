@@ -50,17 +50,20 @@
   .wit-bar-grid .wit-skills > * { flex: 1 0 auto; }
 }
 
-/* Skills: one swipeable row on phones, snapping chip to chip. */
+/* Skills: all six always visible, no scrolling. Three by two on phones, one row of six
+   when there's room, and a flexible row inside the desktop bar (above). */
 .wit-skills {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
 }
-.wit-skills::-webkit-scrollbar { display: none; }
-.wit-skills > * { flex: none; scroll-snap-align: start; }
+.wit-skills > * { min-width: 0; padding-inline: 4px; text-align: center; white-space: nowrap; }
+@container (min-width: 520px) {
+  .wit-skills { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container (min-width: 880px) {
+  .wit-bar-grid .wit-skills { display: flex; }
+}
 
 .wit-tip {
   background: var(--color-surface);
