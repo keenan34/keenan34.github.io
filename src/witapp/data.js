@@ -150,3 +150,9 @@ export function writeHash({ team, metric, player }) {
   const parts = [team, metric, player].filter((p) => p != null && p !== "");
   history.replaceState(null, "", `#${parts.join("/")}`);
 }
+
+// Leave room for the plot on phones while keeping compound surnames together.
+export function mobileName(name) {
+  const compact = name.replace(/^(\S)\S*\s+/, "$1. ");
+  return compact.length > 13 ? compact.slice(0, 12) + "…" : compact;
+}

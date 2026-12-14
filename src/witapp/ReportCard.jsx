@@ -1,3 +1,4 @@
+import { mobileName } from "./data.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView } from "framer-motion";
 import { Check, X } from "lucide-react";
@@ -45,10 +46,7 @@ export default function ReportCard({ metric, org, orgName }) {
   const hits = pool.filter((h) => h.m[metric.key][INSIDE]).length;
 
   const narrow = width < 560;
-  // Phones stack each row (full name on top, marks below) so names are never cut off.
-  const nameW = narrow ? 0 : 160;
-  const rowH = narrow ? 50 : ROW;
-  const unit = metric.trials === "plate appearances" ? "PA" : metric.trials.split(" ")[0];
+  const nameW = narrow ? 104 : 160;
   const x = linear(domain, [nameW + 8, width - 40]);
   const cx = (v) => Math.max(nameW + 8, Math.min(width - 40, x(v)));
   const key = `${season}-${scope}-${org}-${metric.key}`;
@@ -95,31 +93,22 @@ export default function ReportCard({ metric, org, orgName }) {
         ) : rows.length === 0 ? (
           <p className="text-mist">No {orgName} hitters with {MIN_TRIALS}+ {metric.trials} in this test. Try “All of MLB”.</p>
         ) : (
-          <svg key={key} width={width} height={rows.length * rowH + 28} role="img" className="block"
+          <svg key={key} width={width} height={rows.length * ROW + 28} role="img" className="block"
             aria-label={`${hits} of ${pool.length} hitters landed inside their forecast range.`}>
-            {x.ticks(narrow ? 4 : 6).map((t) => (
+            {x.ticks(width < 360 ? 3 : narrow ? 4 : 6).map((t) => (
               <g key={t}>
-                <line x1={x(t)} x2={x(t)} y1={0} y2={rows.length * rowH} stroke={C.edge} />
-                <text x={x(t)} y={rows.length * rowH + 18} fill={C.mist} fontSize="12" textAnchor="middle">{pct(t, 0)}</text>
+                <line x1={x(t)} x2={x(t)} y1={0} y2={rows.length * ROW} stroke={C.edge} />
+                <text x={x(t)} y={rows.length * ROW + 18} fill={C.mist} fontSize="12" textAnchor="middle">{pct(t, 0)}</text>
               </g>
             ))}
             {rows.map((h, i) => {
               const v = h.m[metric.key];
-              const y = narrow ? i * rowH + 35 : i * ROW + ROW / 2;
+              const y = i * ROW + ROW / 2;
               const delay = Math.min(i * 0.06, 1.2);
               return (
                 <g key={h.id}>
-                  {narrow ? (
-                    <text x={4} y={y - 18} fontSize="14">
-                      <tspan fill={C.ink}>{h.name}</tspan>
-                      <tspan fill={C.mist} fontSize="12" dx="8">{v[N]} {unit}</tspan>
-                    </text>
-                  ) : (
-                    <>
-                      <text x={nameW - 6} y={y - 2} fill={C.ink} fontSize="14" textAnchor="end">{short(h.name, 24)}</text>
-                      <text x={nameW - 6} y={y + 12} fill={C.mist} fontSize="12" textAnchor="end">{v[N]} {metric.trials}</text>
-                    </>
-                  )}
+                  <text x={nameW - 6} y={y - 2} fill={C.ink} fontSize={narrow ? 13 : 14} fontWeight="600" textAnchor="end">{narrow ? mobileName(h.name) : short(h.name, 24)}</text>
+                  <text x={nameW - 6} y={y + 12} fill={C.mist} fontSize="12" textAnchor="end">{v[N]} {narrow ? "" : metric.trials}</text>
                   <motion.rect y={y - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
                     initial={{ x: cx(v[FORECAST]), width: 0 }} animate={{ x: cx(v[LOW]), width: cx(v[HIGH]) - cx(v[LOW]) }}
                     transition={{ duration: 0.5, delay }} />

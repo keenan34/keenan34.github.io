@@ -1,3 +1,4 @@
+import { mobileName } from "./data.js";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import useWidth from "./useWidth.js";
@@ -26,16 +27,13 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
   const [box, width] = useWidth();
   const [hover, setHover] = useState(null);
   const narrow = width < 560;
-  // Phones stack each row: the full name and details on top, the dots underneath across
-  // the whole width, so no name is ever cut off. Wider screens keep names in a column.
-  const nameW = narrow ? 0 : 196;
-  const rowH = narrow ? 54 : ROW, dotY = narrow ? 38 : ROW / 2;
-  const right = narrow ? 10 : 20;
+  const nameW = narrow ? 112 : 196;
+  const right = narrow ? 16 : 20;
   const x0 = nameW + 8, x1 = width - right;
   const x = linear(domain, [x0, x1]);
   const clampX = (v) => Math.max(x0, Math.min(x1, x(v)));
-  const height = TOP + rows.length * rowH + BOTTOM;
-  const ticks = x.ticks(narrow ? 4 : 6);
+  const height = TOP + rows.length * ROW + BOTTOM;
+  const ticks = x.ticks(width < 360 ? 3 : narrow ? 4 : 6);
   const mlbAvg = x(metric.leagueMLB), aaaAvg = x(metric.leagueAAA);
   const maxChars = Math.floor((nameW - 10) / (narrow ? 7.3 : 7.4));
   const short = (s) => (s.length > maxChars ? `${s.slice(0, maxChars - 1)}…` : s);
@@ -59,7 +57,7 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
         <AnimatePresence initial={true}>
           {rows.map((h, i) => {
             const v = h.m[metric.key];
-            const y = TOP + i * rowH;
+            const y = TOP + i * ROW;
             const hasAAA = v[AAA] != null && v[TRIALS] > 0;
             const ax = hasAAA ? clampX(v[AAA]) : clampX(v[MED]);
             const mx = clampX(v[MED]), lo = clampX(v[P10]), hi = clampX(v[P90]);
@@ -69,43 +67,36 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
             return (
               <motion.g key={`${teamAbbr}-${h.id}`} initial={{ opacity: 0, y }} animate={{ opacity: 1, y }}
                 exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ ...spring, delay: Math.min(i * 0.025, 0.6) }}>
-                <rect x={0} y={1} width={width} height={rowH - 2} rx={6} fill={active ? C.surface : "transparent"} />
-                {narrow ? (
-                  <text x={8} y={17} fontSize="14">
-                    <tspan fill={C.ink}>{h.name}</tspan>
-                    <tspan fill={C.mist} fontSize="12" dx="8">{teamPa} PA{h.mlb ? ` · ${h.mlb.pa} MLB` : ""}</tspan>
-                  </text>
-                ) : (
-                  <>
-                    <text x={nameW - 6} y={17} fill={C.ink} fontSize="14" textAnchor="end">{short(h.name)}</text>
-                    <text x={nameW - 6} y={31} fill={C.mist} fontSize="12" textAnchor="end">
-                      {`${h.age ? `Age ${Math.floor(h.age)} · ` : ""}${h.mlb ? `${teamPa} PA · ${h.mlb.pa} in MLB` : `${teamPa} plate appearances`}`}
-                    </text>
-                  </>
-                )}
-                <motion.rect y={dotY - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
+                <rect x={0} y={1} width={width} height={ROW - 2} rx={6} fill={active ? C.surface : "transparent"} />
+                <text x={nameW - 6} y={17} fill={C.ink} fontSize={narrow ? 13 : 14} fontWeight="600" textAnchor="end">{narrow ? mobileName(h.name) : short(h.name)}</text>
+                <text x={nameW - 6} y={31} fill={C.mist} fontSize="12" textAnchor="end">
+                  {narrow
+                    ? `${teamPa} PA${h.mlb ? ` · ${h.mlb.pa} MLB` : ""}`
+                    : `${h.age ? `Age ${Math.floor(h.age)} · ` : ""}${h.mlb ? `${teamPa} PA · ${h.mlb.pa} in MLB` : `${teamPa} plate appearances`}`}
+                </text>
+                <motion.rect y={ROW / 2 - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
                   initial={{ x: ax, width: 0 }} animate={{ x: lo, width: Math.max(hi - lo, 1) }}
                   transition={{ ...spring, delay: 0.25 + Math.min(i * 0.025, 0.6) }} />
                 {hasAAA && (
-                  <motion.line y1={dotY} y2={dotY} stroke={C.mist} strokeOpacity={0.55} strokeWidth={1.5}
+                  <motion.line y1={ROW / 2} y2={ROW / 2} stroke={C.mist} strokeOpacity={0.55} strokeWidth={1.5}
                     initial={{ x1: ax, x2: ax }} animate={{ x1: ax, x2: mx }}
                     transition={{ ...spring, delay: 0.25 + Math.min(i * 0.025, 0.6) }} />
                 )}
                 {hasAAA && (
-                  <motion.circle cy={dotY} r={5} fill={C.night} stroke={C.aaa} strokeWidth={2}
+                  <motion.circle cy={ROW / 2} r={5} fill={C.night} stroke={C.aaa} strokeWidth={2}
                     strokeOpacity={v[TRIALS] < SMALL ? 0.45 : 1} strokeDasharray={v[TRIALS] < SMALL ? "2 2" : undefined}
                     initial={{ cx: ax }} animate={{ cx: ax }} transition={spring} />
                 )}
                 {mlb && (
                   <motion.g initial={{ x: clampX(mlb.rate), opacity: 0 }} animate={{ x: clampX(mlb.rate), opacity: 1 }}
                     transition={{ ...spring, delay: 0.5 + Math.min(i * 0.025, 0.6) }}>
-                    <path d={diamond(0, dotY, 6)} fill={C.ink} stroke={C.night} strokeWidth={1.5} />
+                    <path d={diamond(0, ROW / 2, 6)} fill={C.ink} stroke={C.night} strokeWidth={1.5} />
                   </motion.g>
                 )}
-                <motion.circle cy={dotY} r={5.5} fill={C.mlb} stroke={C.night} strokeWidth={2}
+                <motion.circle cy={ROW / 2} r={5.5} fill={C.mlb} stroke={C.night} strokeWidth={2}
                   initial={{ cx: ax }} animate={{ cx: mx }}
                   transition={{ ...spring, delay: 0.25 + Math.min(i * 0.025, 0.6) }} />
-                <rect x={0} y={0} width={width} height={rowH} fill="transparent" className="cursor-pointer outline-none wit-row"
+                <rect x={0} y={0} width={width} height={ROW} fill="transparent" className="cursor-pointer outline-none wit-row"
                   tabIndex={0} role="button"
                   aria-label={`${h.name}: projected ${pct(v[MED])}, 80% range ${pct(v[P10])} to ${pct(v[P90])}; 2026 Triple-A ${hasAAA ? pct(v[AAA]) : "no data"}. Open profile.`}
                   onMouseEnter={() => setHover(h.id)} onMouseLeave={() => setHover(null)}
@@ -118,7 +109,7 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
         </AnimatePresence>
       </svg>
       {hovered && (
-        <Tooltip h={hovered} metric={metric} y={TOP + rows.indexOf(hovered) * rowH + (narrow ? 16 : 0)}
+        <Tooltip h={hovered} metric={metric} y={TOP + rows.indexOf(hovered) * ROW}
           x={clampX(hovered.m[metric.key][MED])} width={width} />
       )}
     </div>
