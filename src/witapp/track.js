@@ -115,7 +115,8 @@ export function watchSections(root, ids) {
         track("section", e.target.id);
       }
     }
-  }, { root, threshold: 0.35 });
+  // Long sections can span several screens. Count when the start enters view.
+  }, { root, rootMargin: "0px 0px -24px 0px" });
   for (const id of ids) {
     const el = document.getElementById(id);
     if (el) io.observe(el);

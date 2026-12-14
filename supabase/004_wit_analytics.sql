@@ -1,9 +1,18 @@
 -- Will It Translate analytics. Run once in the Supabase SQL editor (safe to run again).
--- Before running, replace YOUR_AUTH_USER_ID (2 places) with your user id from
--- Authentication > Users, the same one used in schema.sql.
+-- Requires schema.sql. Only the referral tracker owner can read settings row 1.
+-- Run unchanged. Keep wit_stats as security invoker so both tables enforce RLS.
 --
 -- What's stored: anonymous events from the Will It Translate pages. A visitor is a random id
 -- kept in their own browser; there are no names, emails, IP addresses or cookies.
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_class where oid = 'public.settings'::regclass and relrowsecurity
+  ) or not exists (select 1 from public.settings where id = 1) then
+    raise exception 'Set up the referral tracker settings and row security first';
+  end if;
+end $$;
 
 create table if not exists public.wit_events (
   id bigint generated always as identity primary key,
@@ -23,9 +32,12 @@ create index if not exists wit_events_session on public.wit_events (session, at)
 
 -- Nobody touches the table directly except the owner, who can read it.
 alter table public.wit_events enable row level security;
+revoke all on public.wit_events from anon, authenticated;
+grant select on public.wit_events to authenticated;
+grant select (id) on public.settings to authenticated;
 drop policy if exists owner_wit_events on public.wit_events;
 create policy owner_wit_events on public.wit_events for select to authenticated
-  using (auth.uid() = 'YOUR_AUTH_USER_ID');
+  using (exists (select 1 from public.settings where id = 1));
 
 -- The pages log through this function only. Bad values are dropped, not errors, and one
 -- session can add at most 150 events an hour.
@@ -47,11 +59,11 @@ end $$;
 
 -- Everything the dashboard shows, computed in the database, for the owner only.
 create or replace function public.wit_stats(p_since timestamptz)
-returns json language plpgsql stable security definer set search_path = public as $$
+returns json language plpgsql stable security invoker set search_path = public as $$
 declare
   result json;
 begin
-  if auth.uid() is distinct from 'YOUR_AUTH_USER_ID'::uuid then
+  if not exists (select 1 from public.settings where id = 1) then
     raise exception 'not allowed';
   end if;
   with ev as (select * from wit_events where at >= p_since),
