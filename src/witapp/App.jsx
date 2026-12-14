@@ -14,6 +14,9 @@ import {
 } from "./data.js";
 
 const DEFAULT_TEAM = "CLT";
+// The walkthrough features this hitter when his team is showing: Charlotte opens on Sam
+// Antonacci, a short Triple-A stint and then a full season with the White Sox.
+const FEATURED = { CLT: "Sam Antonacci" };
 const VIEWS = [["chart", "Team chart"], ["table", "Table"], ["field", "All of Triple-A"]];
 
 export default function App() {
@@ -65,7 +68,7 @@ export default function App() {
     .sort((a, b) => (a.m[metric.key][MED] - b.m[metric.key][MED]) * (metric.higherIsBetter ? -1 : 1));
   const teamIds = new Set(rows.map((h) => h.id));
   const best = rows[0];
-  const example = pickExample(rows, metric.key);
+  const example = pickExample(rows, metric.key, FEATURED[teamCode]);
   const skill = SKILLS[metric.key];
   const link = "text-ink underline decoration-mist underline-offset-4 hover:decoration-ink";
 
@@ -213,7 +216,9 @@ const pctr = (x) => `${(100 * x).toFixed(1)}%`;
 
 // The walkthrough's example: the team's hitter whose Triple-A-to-MLB jump is easiest to see
 // (a solid sample and the biggest move), so the animation has room to show each piece.
-function pickExample(rows, key) {
+function pickExample(rows, key, featured) {
+  const star = rows.find((h) => h.name === featured && h.m[key][AAA] != null && h.m[key][TRIALS] > 0);
+  if (star) return star;
   // Prefer someone who never reached MLB: his row is the pure Triple-A-to-MLB story.
   const solid = rows.filter((h) => !h.mlb && h.m[key][AAA] != null && h.m[key][TRIALS] >= 150);
   const pool = solid.length ? solid : rows;
