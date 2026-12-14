@@ -17,7 +17,7 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
   const [box, width] = useWidth();
   const [hover, setHover] = useState(null);
   const narrow = width < 560;
-  const nameW = narrow ? 112 : 178;
+  const nameW = narrow ? 112 : 196;
   const right = narrow ? 10 : 20;
   const x0 = nameW + 8, x1 = width - right;
   const x = linear(domain, [x0, x1]);
@@ -59,7 +59,7 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
                 <rect x={0} y={1} width={width} height={ROW - 2} rx={6} fill={active ? C.surface : "transparent"} />
                 <text x={6} y={17} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600">{short(h.name)}</text>
                 <text x={6} y={31} fill={C.mist} fontSize="11">
-                  {teamPa} PA{h.age ? ` · age ${Math.floor(h.age)}` : ""}
+                  {h.age ? `Age ${Math.floor(h.age)} · ` : ""}{teamPa} {narrow ? "PA" : "plate appearances"}
                 </text>
                 <motion.rect y={ROW / 2 - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
                   initial={{ x: ax, width: 0 }} animate={{ x: lo, width: Math.max(hi - lo, 1) }}
@@ -123,17 +123,17 @@ export function Tooltip({ h, metric, x, y, width }) {
     <div className="wit-tip pointer-events-none absolute z-10" style={{ left, top: y + 2, width: w }}>
       <p className="font-semibold text-ink">{h.name}</p>
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
-        <dt className="text-mist">2027 MLB</dt>
+        <dt className="text-mist">2027 forecast</dt>
         <dd className="text-ink">{pct(v[MED])} <span className="text-mist">({pct(v[P10])}–{pct(v[P90])})</span></dd>
-        <dt className="text-mist">2026 AAA</dt>
-        <dd className="text-ink">{hasAAA ? pct(v[AAA]) : "–"} <span className="text-mist">{hasAAA ? `of ${v[TRIALS]} ${metric.trials}` : ""}</span></dd>
-        <dt className="text-mist">vs MLB avg</dt>
+        <dt className="text-mist">2026 Triple-A</dt>
+        <dd className="text-ink">{hasAAA ? pct(v[AAA]) : "–"} <span className="text-mist">{hasAAA ? `in ${v[TRIALS]} ${metric.trials}` : ""}</span></dd>
+        <dt className="text-mist">vs MLB average</dt>
         <dd className="text-ink">{pts(vsMlb)} <span className="text-mist">{Math.abs(vsMlb) < 0.005 ? "" : better ? "better" : "worse"}</span></dd>
       </dl>
       {hasAAA && v[TRIALS] < SMALL && (
-        <p className="mt-1.5 text-[12px] text-mist">A small Triple-A sample: the projection leans on the league average and any MLB time he has.</p>
+        <p className="mt-1.5 text-[12px] text-mist">Small sample: the forecast leans on the league average and any MLB time he has.</p>
       )}
-      <p className="mt-1.5 text-[12px] text-mist">Click for his full profile</p>
+      <p className="mt-1.5 text-[12px] text-mist">Click for all six skills</p>
     </div>
   );
 }

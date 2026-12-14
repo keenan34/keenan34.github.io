@@ -18,6 +18,35 @@ export const C = {
 // Value positions inside each hitter's metric array (see `values` in the JSON).
 export const TRIALS = 0, AAA = 1, MED = 2, P10 = 3, P90 = 4;
 
+// Plain-English definitions for someone who has never seen these stats.
+export const SKILLS = {
+  k_pct: {
+    trials: "plate appearances",
+    what: "How often his turn at bat ends in a strikeout.",
+  },
+  bb_pct: {
+    trials: "plate appearances",
+    what: "How often his turn at bat ends in a walk (four balls). Intentional walks don't count.",
+  },
+  chase: {
+    trials: "pitches outside the strike zone",
+    what: "How often he swings at pitches outside the strike zone.",
+  },
+  z_contact: {
+    trials: "swings at strikes",
+    what: "When he swings at a pitch in the strike zone, how often he hits it (fair or foul) instead of missing.",
+  },
+  hard_hit: {
+    trials: "balls in play",
+    what: "How often a ball he puts in play comes off the bat at 95 mph or faster.",
+  },
+  barrel: {
+    trials: "balls in play",
+    what: "How often he hits the ball at the ideal speed and angle, the kind of contact that usually becomes an extra-base hit or a home run.",
+  },
+};
+
+
 export const pct = (x, d = 1) => (x == null ? "–" : `${(100 * x).toFixed(d)}%`);
 export const pts = (x) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${Math.abs(100 * x).toFixed(1)} pts`;
 

@@ -5,7 +5,7 @@ import { C, MED, P10, P90, linear, pct } from "./data.js";
 
 // Every projected Triple-A hitter on two skills at once. The chosen team is blue, the rest of
 // Triple-A is the gray field behind it; the dashed lines are the MLB averages.
-export default function Landscape({ hitters, teamIds, xm, ym, xDomain, yDomain, onSelect }) {
+export default function Landscape({ hitters, teamIds, teams, xm, ym, xDomain, yDomain, onSelect }) {
   const [box, width] = useWidth();
   const [hover, setHover] = useState(null);
   const narrow = width < 560;
@@ -78,7 +78,7 @@ export default function Landscape({ hitters, teamIds, xm, ym, xDomain, yDomain, 
         return (
           <div className="wit-tip pointer-events-none absolute z-10" style={{ left, top: Math.max(0, py - 30), width: w }}>
             <p className="font-semibold text-ink">{hovered.name}</p>
-            <p className="text-[13px] text-mist">{hovered.primary}{teamIds.has(hovered.id) ? "" : " · other team"}</p>
+            <p className="text-[13px] text-mist">{teams.find((t) => t.abbr === hovered.primary)?.name ?? hovered.primary}</p>
             <p className="mt-1 text-[13px] text-ink">{xm.label} {pct(a[MED])} <span className="text-mist">({pct(a[P10])}–{pct(a[P90])})</span></p>
             <p className="text-[13px] text-ink">{ym.label} {pct(b[MED])} <span className="text-mist">({pct(b[P10])}–{pct(b[P90])})</span></p>
           </div>

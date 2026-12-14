@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import Explainer from "./Explainer.jsx";
 import JumpChart from "./JumpChart.jsx";
 import Landscape from "./Landscape.jsx";
 import PlayerPanel from "./PlayerPanel.jsx";
+import Proof from "./Proof.jsx";
 import TeamTable from "./TeamTable.jsx";
 import {
-  C, DATA_URL, MED, density, fold, metricDomains, quantile, readHash, writeHash,
+  AAA, C, DATA_URL, MED, SKILLS, TRIALS, density, fold, metricDomains, quantile, readHash, writeHash,
 } from "./data.js";
 
 const DEFAULT_TEAM = "CLT";
-// What each skill's 2026 Triple-A rate is out of.
-const TRIALS = {
-  k_pct: "PA", bb_pct: "PA", chase: "pitches outside the zone", z_contact: "swings in the zone",
-  hard_hit: "balls in play", barrel: "balls in play",
-};
 const VIEWS = [["chart", "Team chart"], ["table", "Table"], ["field", "All of Triple-A"]];
 
 export default function App() {
@@ -33,7 +31,7 @@ export default function App() {
 
   const model = useMemo(() => {
     if (!data) return null;
-    const metrics = data.metrics.map((m) => ({ ...m, trials: TRIALS[m.key] }));
+    const metrics = data.metrics.map((m) => ({ ...m, trials: SKILLS[m.key].trials }));
     const domains = metricDomains(data);
     const ctx = { n: data.hitters.length, metrics: {} };
     const medianDomains = {};
@@ -56,7 +54,7 @@ export default function App() {
 
   useEffect(() => { if (model) writeHash({ team: teamCode, metric: metric.key, player: opened?.id }); }, [model, teamCode, metric, opened]);
 
-  if (error) return <Shell><p className="text-mist">Couldn't load the projections ({error}). The raw file is <a className="underline" href="/will-it-translate/prereg_2027_all/aaa_2027.csv">here</a>.</p></Shell>;
+  if (error) return <Shell><p className="text-mist">Couldn't load the forecasts ({error}). The raw file is <a className="underline" href="/will-it-translate/prereg_2027_all/aaa_2027.csv">here</a>.</p></Shell>;
   if (!model) return <Shell><p className="text-mist">Loading 565 hitters…</p></Shell>;
 
   const t = model.teams.find((x) => x.abbr === teamCode);
@@ -64,8 +62,10 @@ export default function App() {
     .filter((h) => h.teams.some(([abbr]) => abbr === teamCode))
     .sort((a, b) => (a.m[metric.key][MED] - b.m[metric.key][MED]) * (metric.higherIsBetter ? -1 : 1));
   const teamIds = new Set(rows.map((h) => h.id));
-  const meds = rows.map((h) => h.m[metric.key][MED]);
   const best = rows[0];
+  const example = pickExample(rows, metric.key);
+  const skill = SKILLS[metric.key];
+  const link = "text-ink underline decoration-mist underline-offset-4 hover:decoration-ink";
 
   return (
     <Shell>
@@ -75,18 +75,27 @@ export default function App() {
           <a className="hover:text-ink" href="/will-it-translate/">The write-up</a>
           <a className="hover:text-ink" href="https://github.com/keenan34/will-it-translate">Code on GitHub</a>
         </nav>
-        <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">Will it translate?</h1>
-        <p className="mt-3 text-lg text-ink">
-          Pick a Triple-A team. See how each of its 2026 hitters projects as a major leaguer in 2027, with an honest range around every number.
-        </p>
-        <p className="mt-2 text-mist">
-          A Bayesian model trained on 5.6 million pitches, tested on the 2025 and 2026 call-ups, and locked in before the 2027 season.
-        </p>
+        <motion.h1 className="mt-5 text-4xl font-extrabold tracking-tight text-ink sm:text-6xl"
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          Will it translate?
+        </motion.h1>
+        <motion.p className="mt-3 text-xl text-ink sm:text-2xl"
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
+          Triple-A is one step below the major leagues.{" "}
+          <span className="text-mist">How will its hitters do in MLB next year?</span>
+        </motion.p>
       </header>
 
-      <section className="mt-8 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-label="Choose a team or hitter">
+      {example && (
+        <motion.div className="mt-8 max-w-3xl" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.3 }}>
+          <Explainer h={example} metric={metric} />
+        </motion.div>
+      )}
+
+      <section className="mt-10 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-label="Choose a team or hitter">
         <label className="block">
-          <span className="text-sm text-mist">Team</span>
+          <span className="text-sm text-mist">Pick a team</span>
           <select value={teamCode} onChange={(e) => { setTeam(e.target.value); setOpen(null); }}
             className="mt-1 w-full rounded-[var(--radius-ui)] border border-edge bg-surface px-3 py-2.5 text-ink">
             {model.teams.map((x) => (
@@ -108,17 +117,34 @@ export default function App() {
             </button>
           ))}
         </div>
+        <AnimatePresence mode="wait">
+          <motion.p key={metric.key} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink"
+            initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2 }}>
+            <span>{skill.what}</span>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-ui)] border border-edge px-2 py-0.5 text-sm text-mist">
+              {metric.higherIsBetter ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}
+              {metric.higherIsBetter ? "Higher is better" : "Lower is better"}
+            </span>
+          </motion.p>
+        </AnimatePresence>
 
-        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-ink">{t.name}</h2>
-            <p className="mt-1 text-mist">
-              {t.org_name} · {t.league === "IL" ? "International League" : "Pacific Coast League"} · {rows.length} hitters
-            </p>
-            <p className="mt-2 max-w-2xl text-ink">
-              Projected 2027 MLB {metric.label.toLowerCase()} runs from {pctr(Math.min(...meds))} to {pctr(Math.max(...meds))} (MLB average {pctr(metric.leagueMLB)}).
-              {best ? <> Best on this skill: <button type="button" className="underline decoration-mist underline-offset-4 hover:decoration-ink" onClick={() => setOpen(best.id)}>{best.name}</button>, {pctr(best.m[metric.key][MED])}.</> : null}
-            </p>
+            <AnimatePresence mode="wait">
+              <motion.h2 key={teamCode} className="text-3xl font-bold text-ink"
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+                {t.name}
+              </motion.h2>
+            </AnimatePresence>
+            <p className="mt-1 text-mist">{t.org_name} farm team · {rows.length} hitters</p>
+            {best && (
+              <p className="mt-2 text-ink">
+                Best forecast:{" "}
+                <button type="button" className="font-semibold underline decoration-mist underline-offset-4 hover:decoration-ink"
+                  onClick={() => setOpen(best.id)}>{best.name}</button>
+                <span className="text-mist">, {pctr(best.m[metric.key][MED])}</span>
+              </p>
+            )}
           </div>
           <div role="group" aria-label="View" className="flex rounded-[var(--radius-ui)] border border-edge p-0.5">
             {VIEWS.map(([key, label]) => (
@@ -130,7 +156,7 @@ export default function App() {
           </div>
         </div>
 
-        {view !== "table" && <Legend view={view} metric={metric} />}
+        {view !== "table" && <Legend view={view} metric={metric} team={t.name} />}
 
         <div className="mt-4">
           {view === "chart" && (
@@ -143,51 +169,31 @@ export default function App() {
           {view === "field" && (
             <>
               <label className="mb-3 flex items-center gap-2 text-sm text-mist">
-                Up the side
+                Compare with
                 <select value={ym.key} onChange={(e) => setYKey(e.target.value)}
                   className="rounded-[var(--radius-ui)] border border-edge bg-surface px-2 py-1 text-ink">
                   {model.metrics.filter((m) => m.key !== metric.key).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
                 </select>
               </label>
-              <Landscape hitters={data.hitters} teamIds={teamIds} xm={metric} ym={ym}
+              <Landscape hitters={data.hitters} teamIds={teamIds} teams={model.teams} xm={metric} ym={ym}
                 xDomain={model.medianDomains[metric.key]} yDomain={model.medianDomains[ym.key]}
                 onSelect={(h) => setOpen(h.id)} />
             </>
           )}
         </div>
+        <p className="mt-3 text-sm text-mist">Tap any hitter to see all six skills.</p>
       </section>
 
-      <section className="mt-12 grid max-w-3xl gap-6 text-mist">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">How to read it</h2>
-          <p className="mt-2">
-            Each number is the hitter's underlying skill as an MLB hitter in 2027: an average park, the 2026 league. It is not a prediction of whether he gets called up, and one season's box score will bounce around it.
-            The model moves every hitter by the typical Triple-A-to-MLB change and trusts small samples less, so a hot 120 plate appearances gets pulled toward average more than a steady 450.
-          </p>
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-ink">Is it any good?</h2>
-          <p className="mt-2">
-            Trained on 2023–24 and 2024–25 and scored against what hitters actually did in the majors the following season, it beat a Marcel-style projection and a mixed model on all six skills, and 82% of results landed inside the 80% ranges.
-            The <a className="text-ink underline decoration-mist underline-offset-4 hover:decoration-ink" href="/will-it-translate/">write-up</a> has the details and the limits.
-          </p>
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-ink">Locked in before the season</h2>
-          <p className="mt-2">
-            Every number on this page was committed and tagged as{" "}
-            <a className="text-ink underline decoration-mist underline-offset-4 hover:decoration-ink" href="https://github.com/keenan34/will-it-translate/tree/prereg-2027-all">prereg-2027-all</a>{" "}
-            before the 2027 season. It will be scored after it, whichever way that goes. Download:{" "}
-            <a className="text-ink underline decoration-mist underline-offset-4 hover:decoration-ink" href="/will-it-translate/prereg_2027_all/aaa_2027.csv">aaa_2027.csv</a> ·{" "}
-            <a className="text-ink underline decoration-mist underline-offset-4 hover:decoration-ink" href="/will-it-translate/prereg_2027_all/manifest.json">manifest</a>
-            <span className="mt-1 block break-all text-xs">sha256 {data.meta.forecast_sha256}</span>
-          </p>
-        </div>
-        <p className="text-sm">
-          Hitters with 100+ Triple-A plate appearances in 2026, listed on every team they batted 20+ times for. Walk rate leaves out intentional walks. Data: Baseball Savant and the MLB Stats API. Built by{" "}
-          <a className="text-ink underline decoration-mist underline-offset-4 hover:decoration-ink" href="https://www.keenanjajeh.com/">Keenan Jajeh</a>.
+      <Proof metrics={model.metrics} sha={data.meta.forecast_sha256} />
+
+      <footer className="mt-12 max-w-3xl text-sm text-mist">
+        <p>
+          A forecast is a hitter's skill level in MLB, not a guaranteed stat line, and it doesn't say who gets called up.
+          Covers hitters with 100+ Triple-A plate appearances in 2026. The <a className={link} href="/will-it-translate/">write-up</a>{" "}
+          explains how it works. Data: Baseball Savant, MLB Stats API. Built by{" "}
+          <a className={link} href="https://www.keenanjajeh.com/">Keenan Jajeh</a>.
         </p>
-      </section>
+      </footer>
 
       <AnimatePresence>
         {opened && (
@@ -201,6 +207,20 @@ export default function App() {
 
 const pctr = (x) => `${(100 * x).toFixed(1)}%`;
 
+// The walkthrough's example: the team's hitter whose Triple-A-to-MLB jump is easiest to see
+// (a solid sample and the biggest move), so the animation has room to show each piece.
+function pickExample(rows, key) {
+  const solid = rows.filter((h) => h.m[key][AAA] != null && h.m[key][TRIALS] >= 150);
+  const pool = solid.length ? solid : rows;
+  let best = null, gap = -1;
+  for (const h of pool) {
+    const v = h.m[key];
+    const g = v[AAA] == null ? 0 : Math.abs(v[MED] - v[AAA]);
+    if (g > gap) { gap = g; best = h; }
+  }
+  return best;
+}
+
 function Shell({ children }) {
   return (
     <MotionConfig reducedMotion="user">
@@ -211,22 +231,23 @@ function Shell({ children }) {
   );
 }
 
-function Legend({ view, metric }) {
+function Legend({ view, metric, team }) {
   const item = "inline-flex items-center gap-2";
   if (view === "field") {
     return (
       <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-mist">
-        <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill={C.mlb} /></svg>This team, projected 2027 MLB</span>
-        <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="3" fill={C.mist} fillOpacity="0.5" /></svg>Every other Triple-A hitter</span>
+        <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill={C.mlb} /></svg>{team}</span>
+        <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="3" fill={C.mist} fillOpacity="0.5" /></svg>Everyone else in Triple-A</span>
+        <span className={item}><svg width="24" height="14" aria-hidden="true"><line x1="1" x2="23" y1="7" y2="7" stroke={C.ink} strokeOpacity="0.7" strokeDasharray="4 3" /></svg>MLB average</span>
       </p>
     );
   }
   return (
     <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-mist">
-      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill={C.night} stroke={C.aaa} strokeWidth="2" /></svg>2026 Triple-A</span>
-      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill={C.mlb} /></svg>2027 MLB projection</span>
-      <span className={item}><svg width="30" height="14" aria-hidden="true"><rect x="1" y="2" width="28" height="10" rx="5" fill={C.mlb} fillOpacity="0.3" /></svg>80% range</span>
-      <span className="text-ink">{metric.higherIsBetter ? "Higher is better" : "Lower is better"}; best at the top</span>
+      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill={C.night} stroke={C.aaa} strokeWidth="2" /></svg>2026 in Triple-A</span>
+      <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill={C.mlb} /></svg>2027 MLB forecast</span>
+      <span className={item}><svg width="30" height="14" aria-hidden="true"><rect x="1" y="2" width="28" height="10" rx="5" fill={C.mlb} fillOpacity="0.3" /></svg>Likely range</span>
+      <span className="text-ink">Best at the top</span>
     </p>
   );
 }
@@ -243,7 +264,7 @@ function Search({ hitters, teams, onPick }) {
       <label className="block">
         <span className="text-sm text-mist">Or find a hitter</span>
         <input ref={box} value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }} type="search"
-          placeholder="Any of 565 Triple-A hitters" autoComplete="off" role="combobox"
+          placeholder="Type a name" autoComplete="off" role="combobox"
           aria-expanded={results.length > 0} aria-controls="wit-results"
           aria-activedescendant={results.length ? `wit-r-${results[active]?.id}` : undefined}
           onKeyDown={(e) => {

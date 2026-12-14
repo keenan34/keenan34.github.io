@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import useWidth from "./useWidth.js";
 import { SMALL } from "./JumpChart.jsx";
-import { AAA, C, MED, P10, P90, TRIALS, betterThan, linear, pct, pts } from "./data.js";
+import { AAA, C, MED, P10, P90, TRIALS, betterThan, linear, pct } from "./data.js";
 
 // A hitter's six skills, each drawn over the spread of every projected Triple-A hitter
 // (the gray hill), so "29% strikeout rate" reads as good, bad or ordinary at a glance.
@@ -48,7 +48,7 @@ export default function PlayerPanel({ h, metrics, teams, ctx, onClose }) {
         </header>
         <div className="overflow-y-auto px-5 pt-3 pb-5">
           <p className="text-sm text-mist">
-            Projected 2027 MLB rates with 80% ranges. The gray hill is every one of the {ctx.n} projected Triple-A hitters.
+            His 2027 MLB forecast for each skill. Gray hill: all {ctx.n} Triple-A hitters. Dashed line: MLB average.
           </p>
           {metrics.map((m, i) => (
             <SkillStrip key={m.key} h={h} m={m} ctx={ctx} delay={0.05 * i} />
@@ -71,13 +71,12 @@ function SkillStrip({ h, m, ctx, delay }) {
     + ` L${cx(hill[hill.length - 1][0])},${base} Z`;
   const share = betterThan(medians, v[MED], m.higherIsBetter);
   const hasAAA = v[AAA] != null && v[TRIALS] > 0;
-  const vsMlb = v[MED] - m.leagueMLB;
 
   return (
     <section className="border-b border-edge py-3.5 last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold text-ink">
-          {m.label} <span className="text-xs font-normal text-mist">{m.higherIsBetter ? "higher is better" : "lower is better"}</span>
+          {m.label} <span className="text-xs font-normal text-mist">{m.higherIsBetter ? "↑ better" : "↓ better"}</span>
         </h3>
         <p className="text-lg font-bold text-ink tabular-nums">{pct(v[MED])}</p>
       </div>
@@ -97,11 +96,11 @@ function SkillStrip({ h, m, ctx, delay }) {
         </svg>
       </div>
       <p className="mt-1 text-[13px] text-mist">
-        80% range {pct(v[P10])}–{pct(v[P90])} · {pts(vsMlb)} vs MLB average · better than{" "}
-        <span className="text-ink">{Math.round(100 * share)}%</span> of these hitters
+        Likely range {pct(v[P10])}–{pct(v[P90])} · better than{" "}
+        <span className="text-ink">{Math.round(100 * share)}%</span> of Triple-A hitters
       </p>
       <p className="text-[13px] text-mist">
-        2026 Triple-A: {hasAAA ? `${pct(v[AAA])} of ${v[TRIALS]} ${m.trials}` : "no tracked data"}
+        2026 Triple-A: {hasAAA ? `${pct(v[AAA])} in ${v[TRIALS]} ${m.trials}` : "no tracked data"}
         {hasAAA && v[TRIALS] < SMALL ? " (a small sample)" : ""}
       </p>
     </section>
