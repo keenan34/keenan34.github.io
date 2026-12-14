@@ -151,6 +151,8 @@ export function writeHash({ team, metric, player }) {
   history.replaceState(null, "", `#${parts.join("/")}`);
 }
 
+export const MIN_TRIPLE_A_PA = 50;
+
 // Leave room for the plot on phones while keeping compound surnames together.
 export function mobileName(name) {
   const compact = name.replace(/^(\S)\S*\s+/, "$1. ");

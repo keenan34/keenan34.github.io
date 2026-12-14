@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import useWidth from "./useWidth.js";
 import { SMALL, diamond, mlbRate } from "./JumpChart.jsx";
-import { AAA, C, MED, P10, P90, TRIALS, betterThan, linear, pct } from "./data.js";
+import { AAA, C, MED, MIN_TRIPLE_A_PA, P10, P90, TRIALS, betterThan, linear, pct } from "./data.js";
 
 // A hitter's six skills, each drawn over the spread of every projected Triple-A hitter
 // (the gray hill), so "29% strikeout rate" reads as good, bad or ordinary at a glance.
@@ -35,6 +35,11 @@ export default function PlayerPanel({ h, metrics, teams, ctx, onClose }) {
             <p className="mt-1 text-sm text-mist">
               {main?.name} ({main?.org}){h.age ? ` · age ${Math.floor(h.age)} in 2026` : ""} · {h.pa} Triple-A PA
             </p>
+            {h.pa < MIN_TRIPLE_A_PA && (
+              <p className="mt-2 text-sm text-ink">
+                Small sample. With only {h.pa} Triple-A plate appearances, these rates can swing sharply. Team charts require {MIN_TRIPLE_A_PA} or more.
+              </p>
+            )}
             {h.teams.length > 1 && (
               <p className="mt-0.5 text-sm text-mist">
                 Also {h.teams.filter(([t]) => t !== h.primary).map(([t, pa]) => `${team(t)?.name} (${pa} PA)`).join(", ")}
@@ -48,7 +53,7 @@ export default function PlayerPanel({ h, metrics, teams, ctx, onClose }) {
         </header>
         <div className="overflow-y-auto px-5 pt-3 pb-5">
           <p className="text-sm text-mist">
-            His 2027 MLB forecast for each skill. Gray hill: all {ctx.n} Triple-A hitters. Dashed line: MLB average.{h.mlb ? ` White diamond: his real 2026 MLB number (${h.mlb.pa} plate appearances).` : ""}
+            His 2027 MLB forecast for each skill. Gray hill: {ctx.n} hitters with {MIN_TRIPLE_A_PA}+ Triple-A PA. Dashed line: MLB average.{h.mlb ? ` White diamond: his real 2026 MLB number (${h.mlb.pa} plate appearances).` : ""}
           </p>
           {metrics.map((m, i) => (
             <SkillStrip key={m.key} h={h} m={m} ctx={ctx} delay={0.05 * i} />

@@ -11,7 +11,7 @@ import ReportCard from "./ReportCard.jsx";
 import TeamTable from "./TeamTable.jsx";
 import { linkName, startTracking, track, watchSections } from "./track.js";
 import {
-  AAA, C, DATA_URL, MED, SKILLS, TRIALS, density, teamDomain, fold, metricDomains, quantile, readHash, writeHash,
+  AAA, C, DATA_URL, MED, MIN_TRIPLE_A_PA, SKILLS, TRIALS, density, teamDomain, fold, metricDomains, quantile, readHash, writeHash,
 } from "./data.js";
 
 const DEFAULT_TEAM = "CLT";
@@ -47,11 +47,12 @@ export default function App() {
   const model = useMemo(() => {
     if (!data) return null;
     const metrics = data.metrics.map((m) => ({ ...m, trials: SKILLS[m.key].trials }));
-    const domains = metricDomains(data);
-    const ctx = { n: data.hitters.length, metrics: {} };
+    const qualified = data.hitters.filter((h) => h.pa >= MIN_TRIPLE_A_PA);
+    const domains = metricDomains({ ...data, hitters: qualified });
+    const ctx = { n: qualified.length, metrics: {} };
     const medianDomains = {};
     for (const m of metrics) {
-      const medians = data.hitters.map((h) => h.m[m.key][MED]);
+      const medians = qualified.map((h) => h.m[m.key][MED]);
       const sorted = [...medians].sort((a, b) => a - b);
       const lo = quantile(sorted, 0.002), hi = quantile(sorted, 0.998), pad = (hi - lo) * 0.06;
       medianDomains[m.key] = [Math.max(0, lo - pad), hi + pad];
@@ -59,7 +60,7 @@ export default function App() {
     }
     const teams = data.teams;
     const valid = new Set(teams.map((t) => t.abbr));
-    return { metrics, domains, medianDomains, ctx, teams, valid, byId: new Map(data.hitters.map((h) => [h.id, h])) };
+    return { qualified, metrics, domains, medianDomains, ctx, teams, valid, byId: new Map(data.hitters.map((h) => [h.id, h])) };
   }, [data]);
 
   const teamCode = model && !model.valid.has(team) ? DEFAULT_TEAM : team;
@@ -90,7 +91,7 @@ export default function App() {
   if (!model) return <Shell><p className="p-8 text-mist">Loading 565 hitters…</p></Shell>;
 
   const t = model.teams.find((x) => x.abbr === teamCode);
-  const rows = data.hitters
+  const rows = model.qualified
     .filter((h) => h.teams.some(([abbr]) => abbr === teamCode))
     .sort((a, b) => (a.m[metric.key][MED] - b.m[metric.key][MED]) * (metric.higherIsBetter ? -1 : 1));
   const teamIds = new Set(rows.map((h) => h.id));
@@ -159,7 +160,7 @@ export default function App() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 id="team-name" className="wit-title wit-team-name text-[clamp(2.25rem,6vw,3.5rem)] text-ink">{t.name}</h2>
-              <p className="mt-2 text-mist">{t.org_name} farm team · {rows.length} hitters</p>
+              <p className="mt-2 text-mist">{t.org_name} farm team · {rows.length} hitters with {MIN_TRIPLE_A_PA}+ Triple-A PA</p>
             </div>
             <div role="group" aria-label="View" className="grid grid-cols-3 rounded-[var(--radius-ui)] border border-edge p-0.5 sm:flex">
               {VIEWS.map(([key, label]) => (
@@ -213,7 +214,7 @@ export default function App() {
                     {model.metrics.filter((m) => m.key !== metric.key).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
                   </select>
                 </label>
-                <Landscape hitters={data.hitters} teamIds={teamIds} teams={model.teams} xm={metric} ym={ym}
+                <Landscape hitters={model.qualified} teamIds={teamIds} teams={model.teams} xm={metric} ym={ym}
                   xDomain={model.medianDomains[metric.key]} yDomain={model.medianDomains[ym.key]}
                   onSelect={openProfile} />
               </>
