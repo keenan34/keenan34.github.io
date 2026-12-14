@@ -7,6 +7,15 @@ const ROW = 40;
 const TOP = 44;
 const BOTTOM = 30;
 const spring = { type: "spring", stiffness: 210, damping: 30 };
+// What an already-called-up hitter actually did in MLB in 2026 on this skill, if anything.
+export function mlbRate(h, key) {
+  const v = h.mlb?.m[key];
+  return v && v[0] > 0 && v[1] != null ? { trials: v[0], rate: v[1] } : null;
+}
+
+// A diamond marks a real MLB result everywhere on the page.
+export const diamond = (x, y, r) => `M${x} ${y - r} L${x + r} ${y} L${x} ${y + r} L${x - r} ${y} Z`;
+
 // Below this many trials the 2026 Triple-A rate is mostly noise: its dot is drawn faded and dashed.
 export const SMALL = 50;
 
@@ -53,13 +62,15 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
             const mx = clampX(v[MED]), lo = clampX(v[P10]), hi = clampX(v[P90]);
             const active = hover === h.id || selectedId === h.id;
             const teamPa = h.teams.find(([t]) => t === teamAbbr)?.[1] ?? h.pa;
+            const mlb = mlbRate(h, metric.key);
             return (
               <motion.g key={`${teamAbbr}-${h.id}`} initial={{ opacity: 0, y }} animate={{ opacity: 1, y }}
                 exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ ...spring, delay: Math.min(i * 0.025, 0.6) }}>
                 <rect x={0} y={1} width={width} height={ROW - 2} rx={6} fill={active ? C.surface : "transparent"} />
                 <text x={6} y={17} fill={C.ink} fontSize={narrow ? 12 : 13} fontWeight="600">{short(h.name)}</text>
                 <text x={6} y={31} fill={C.mist} fontSize="11">
-                  {h.age ? `Age ${Math.floor(h.age)} · ` : ""}{teamPa} {narrow ? "PA" : "plate appearances"}
+                  {h.age ? `Age ${Math.floor(h.age)} · ` : ""}
+                  {h.mlb ? `${teamPa} PA · ${h.mlb.pa} in MLB` : `${teamPa} ${narrow ? "PA" : "plate appearances"}`}
                 </text>
                 <motion.rect y={ROW / 2 - 5} height={10} rx={5} fill={C.mlb} fillOpacity={0.3}
                   initial={{ x: ax, width: 0 }} animate={{ x: lo, width: Math.max(hi - lo, 1) }}
@@ -73,6 +84,12 @@ export default function JumpChart({ rows, metric, domain, teamAbbr, onSelect, se
                   <motion.circle cy={ROW / 2} r={5} fill={C.night} stroke={C.aaa} strokeWidth={2}
                     strokeOpacity={v[TRIALS] < SMALL ? 0.45 : 1} strokeDasharray={v[TRIALS] < SMALL ? "2 2" : undefined}
                     initial={{ cx: ax }} animate={{ cx: ax }} transition={spring} />
+                )}
+                {mlb && (
+                  <motion.g initial={{ x: clampX(mlb.rate), opacity: 0 }} animate={{ x: clampX(mlb.rate), opacity: 1 }}
+                    transition={{ ...spring, delay: 0.5 + Math.min(i * 0.025, 0.6) }}>
+                    <path d={diamond(0, ROW / 2, 6)} fill={C.ink} stroke={C.night} strokeWidth={1.5} />
+                  </motion.g>
                 )}
                 <motion.circle cy={ROW / 2} r={5.5} fill={C.mlb} stroke={C.night} strokeWidth={2}
                   initial={{ cx: ax }} animate={{ cx: mx }}
@@ -115,6 +132,7 @@ function RefLine({ x, other, y, top, bottom, color, dash, label, width }) {
 export function Tooltip({ h, metric, x, y, width }) {
   const v = h.m[metric.key];
   const hasAAA = v[AAA] != null && v[TRIALS] > 0;
+  const mlb = mlbRate(h, metric.key);
   const vsMlb = v[MED] - metric.leagueMLB;
   const better = metric.higherIsBetter ? vsMlb > 0 : vsMlb < 0;
   const w = 248;
@@ -127,10 +145,16 @@ export function Tooltip({ h, metric, x, y, width }) {
         <dd className="text-ink">{pct(v[MED])} <span className="text-mist">({pct(v[P10])}–{pct(v[P90])})</span></dd>
         <dt className="text-mist">2026 Triple-A</dt>
         <dd className="text-ink">{hasAAA ? pct(v[AAA]) : "–"} <span className="text-mist">{hasAAA ? `in ${v[TRIALS]} ${metric.trials}` : ""}</span></dd>
+        {mlb && (<>
+          <dt className="text-mist">2026 in MLB</dt>
+          <dd className="text-ink">{pct(mlb.rate)} <span className="text-mist">in {mlb.trials} {metric.trials}</span></dd>
+        </>)}
         <dt className="text-mist">vs MLB average</dt>
         <dd className="text-ink">{pts(vsMlb)} <span className="text-mist">{Math.abs(vsMlb) < 0.005 ? "" : better ? "better" : "worse"}</span></dd>
       </dl>
-      {hasAAA && v[TRIALS] < SMALL && (
+      {h.mlb && h.mlb.pa >= 100 ? (
+        <p className="mt-1.5 text-[12px] text-mist">Already in MLB: the forecast leans on his MLB time.</p>
+      ) : hasAAA && v[TRIALS] < SMALL && (
         <p className="mt-1.5 text-[12px] text-mist">Small sample: the forecast leans on the league average and any MLB time he has.</p>
       )}
       <p className="mt-1.5 text-[12px] text-mist">Click for all six skills</p>

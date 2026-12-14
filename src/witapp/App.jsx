@@ -6,6 +6,8 @@ import JumpChart from "./JumpChart.jsx";
 import Landscape from "./Landscape.jsx";
 import PlayerPanel from "./PlayerPanel.jsx";
 import Proof from "./Proof.jsx";
+import ReportCard from "./ReportCard.jsx";
+import { diamond } from "./JumpChart.jsx";
 import TeamTable from "./TeamTable.jsx";
 import {
   AAA, C, DATA_URL, MED, SKILLS, TRIALS, density, fold, metricDomains, quantile, readHash, writeHash,
@@ -184,6 +186,8 @@ export default function App() {
         <p className="mt-3 text-sm text-mist">Tap any hitter to see all six skills.</p>
       </section>
 
+      <ReportCard metric={metric} org={t.org} orgName={t.org_name} />
+
       <Proof metrics={model.metrics} sha={data.meta.forecast_sha256} />
 
       <footer className="mt-12 max-w-3xl text-sm text-mist">
@@ -210,7 +214,8 @@ const pctr = (x) => `${(100 * x).toFixed(1)}%`;
 // The walkthrough's example: the team's hitter whose Triple-A-to-MLB jump is easiest to see
 // (a solid sample and the biggest move), so the animation has room to show each piece.
 function pickExample(rows, key) {
-  const solid = rows.filter((h) => h.m[key][AAA] != null && h.m[key][TRIALS] >= 150);
+  // Prefer someone who never reached MLB: his row is the pure Triple-A-to-MLB story.
+  const solid = rows.filter((h) => !h.mlb && h.m[key][AAA] != null && h.m[key][TRIALS] >= 150);
   const pool = solid.length ? solid : rows;
   let best = null, gap = -1;
   for (const h of pool) {
@@ -247,6 +252,7 @@ function Legend({ view, metric, team }) {
       <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill={C.night} stroke={C.aaa} strokeWidth="2" /></svg>2026 in Triple-A</span>
       <span className={item}><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill={C.mlb} /></svg>2027 MLB forecast</span>
       <span className={item}><svg width="30" height="14" aria-hidden="true"><rect x="1" y="2" width="28" height="10" rx="5" fill={C.mlb} fillOpacity="0.3" /></svg>Likely range</span>
+      <span className={item}><svg width="14" height="14" aria-hidden="true"><path d={diamond(7, 7, 6)} fill={C.ink} /></svg>2026 in MLB, if called up</span>
       <span className="text-ink">Best at the top</span>
     </p>
   );

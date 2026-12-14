@@ -22,7 +22,7 @@ export default function Proof({ metrics, sha }) {
           <p className="mt-3 text-sm text-mist">Every Triple-A and MLB pitch, 2023 to 2026.</p>
         </Card>
 
-        <Card title="Tested on real call-ups">
+        <Card title="Tested on what really happened">
           <DotGrid filled={COVERAGE} />
           <p className="mt-3 text-sm text-mist">
             <span className="font-semibold text-ink">{COVERAGE} of 100</span> real MLB results landed inside the forecast range. The goal was 80.

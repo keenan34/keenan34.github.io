@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import useWidth from "./useWidth.js";
-import { SMALL } from "./JumpChart.jsx";
+import { SMALL, diamond, mlbRate } from "./JumpChart.jsx";
 import { AAA, C, MED, P10, P90, TRIALS, betterThan, linear, pct } from "./data.js";
 
 // A hitter's six skills, each drawn over the spread of every projected Triple-A hitter
@@ -48,7 +48,7 @@ export default function PlayerPanel({ h, metrics, teams, ctx, onClose }) {
         </header>
         <div className="overflow-y-auto px-5 pt-3 pb-5">
           <p className="text-sm text-mist">
-            His 2027 MLB forecast for each skill. Gray hill: all {ctx.n} Triple-A hitters. Dashed line: MLB average.
+            His 2027 MLB forecast for each skill. Gray hill: all {ctx.n} Triple-A hitters. Dashed line: MLB average.{h.mlb ? ` White diamond: his real 2026 MLB number (${h.mlb.pa} plate appearances).` : ""}
           </p>
           {metrics.map((m, i) => (
             <SkillStrip key={m.key} h={h} m={m} ctx={ctx} delay={0.05 * i} />
@@ -71,6 +71,7 @@ function SkillStrip({ h, m, ctx, delay }) {
     + ` L${cx(hill[hill.length - 1][0])},${base} Z`;
   const share = betterThan(medians, v[MED], m.higherIsBetter);
   const hasAAA = v[AAA] != null && v[TRIALS] > 0;
+  const mlb = mlbRate(h, m.key);
 
   return (
     <section className="border-b border-edge py-3.5 last:border-b-0">
@@ -90,6 +91,10 @@ function SkillStrip({ h, m, ctx, delay }) {
             transition={{ duration: 0.5, delay: 0.15 + delay }} />
           {hasAAA && <circle cx={cx(v[AAA])} cy={base} r={4.5} fill={C.night} stroke={C.aaa} strokeWidth={2}
             strokeOpacity={v[TRIALS] < SMALL ? 0.45 : 1} strokeDasharray={v[TRIALS] < SMALL ? "2 2" : undefined} />}
+          {mlb && (
+            <motion.path d={diamond(cx(mlb.rate), base, 6)} fill={C.ink} stroke={C.surface} strokeWidth={1.5}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 + delay }} />
+          )}
           <motion.circle cy={base} r={5.5} fill={C.mlb} stroke={C.surface} strokeWidth={2}
             initial={{ cx: hasAAA ? cx(v[AAA]) : cx(v[MED]) }} animate={{ cx: cx(v[MED]) }}
             transition={{ type: "spring", stiffness: 200, damping: 26, delay: 0.15 + delay }} />
@@ -102,6 +107,7 @@ function SkillStrip({ h, m, ctx, delay }) {
       <p className="text-[13px] text-mist">
         2026 Triple-A: {hasAAA ? `${pct(v[AAA])} in ${v[TRIALS]} ${m.trials}` : "no tracked data"}
         {hasAAA && v[TRIALS] < SMALL ? " (a small sample)" : ""}
+        {mlb ? ` · 2026 MLB: ${pct(mlb.rate)} in ${mlb.trials}` : ""}
       </p>
     </section>
   );
