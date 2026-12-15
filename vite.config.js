@@ -66,6 +66,8 @@ export default defineConfig(({ mode }) => {
           witTrack: resolve("src/witapp/writeup-track.js"),
           // Private dashboard for the Will It Translate analytics.
           analytics: resolve("admin/analytics/index.html"),
+          // Unlisted DePaul / Big East production page, shared by link only (noindex).
+          bigeast: resolve("blue-demons-value/index.html"),
         },
         output: {
           entryFileNames: (chunk) => (chunk.name === "witTrack" ? "will-it-translate/track.js" : "assets/[name]-[hash].js"),

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Unlisted: shared by link only, kept out of search. -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Who produces DePaul's wins</title>
+  <meta name="description" content="DePaul and Big East basketball production from public 2026-27 box scores. Independent analysis by Keenan Jajeh.">
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/blue-demons-value/data.json" as="fetch" crossorigin>
+</head>
+<body>
+  <div id="root"></div>
+  <noscript>
+    <p style="font-family:sans-serif;padding:16px">This page needs JavaScript. The numbers are also a plain file:
+      <a href="/blue-demons-value/data.json">data.json</a>.</p>
+  </noscript>
+  <script type="module">
+    import { createElement } from "react";
+    import { createRoot } from "react-dom/client";
+    import App from "/src/bigeast/App.jsx";
+    import "/src/bigeast/bigeast.css";
+    createRoot(document.getElementById("root")).render(createElement(App));
+  </script>
+</body>
+</html>
