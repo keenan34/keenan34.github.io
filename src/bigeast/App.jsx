@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { DATA_URL, LEAGUES, dateLabel, lastName, pct } from "./data.js";
-import ShareChart from "./ShareChart.jsx";
-import PoolSplit from "./PoolSplit.jsx";
+import { DATA_URL, LEAGUES, dateLabel, pct } from "./data.js";
+import SplitBar from "./SplitBar.jsx";
 import Landscape, { PercentileStrip } from "./Landscape.jsx";
 import { BigEastBreakouts, DePaulChanges } from "./Breakouts.jsx";
 
@@ -15,6 +14,7 @@ export default function App() {
   const [error, setError] = useState(false);
   const [league, setLeague] = useState(readLeague);
   const [selected, setSelected] = useState(null);
+  const [raw, setRaw] = useState("");
 
   useEffect(() => {
     fetch(DATA_URL)
@@ -29,127 +29,144 @@ export default function App() {
     history.replaceState(null, "", `#${next}`);
   }
 
-  if (error) return <main className="bd"><p className="bd-note">The data didn't load. Refresh to try again.</p></main>;
-  if (!data) return <main className="bd" aria-busy="true" />;
+  if (error) return <p className="bd-error">The data didn't load. Refresh the page to try again.</p>;
+  if (!data) return <div className="bd-hero bd-hero--empty" aria-busy="true" />;
 
   const lg = data.leagues[league];
   const team = lg.teams.find((t) => t.id === data.depaul);
   const ours = lg.players.filter((p) => p.team_id === data.depaul).sort((a, b) => b.share - a.share);
-  const top3 = ours.slice(0, 3);
-  const top3Share = top3.reduce((s, p) => s + p.share, 0);
-  const topQuarter = ours.filter((p) => p.pct != null && p.pct >= 75).length;
+  const top3Share = ours.slice(0, 3).reduce((s, p) => s + p.share, 0);
+  const pool = Number(raw.replace(/[^0-9]/g, "")) || 0;
   const who = LEAGUES[league].toLowerCase();
+  const rotation = lg.players.filter((p) => p.rotation).length;
 
   return (
-    <main className="bd">
-      <header className="bd-head">
-        <p className="bd-kicker">DePaul basketball · {data.season} · as of {dateLabel(data.asOf)}</p>
-        <h1>Who produces DePaul's wins</h1>
-        <p className="bd-lede">
-          DePaul can't outspend the Big East, so it has to out-find it. This page reads every
-          Big East box score from this season to show where DePaul's production actually comes
-          from, how it stacks up against the conference, and who is breaking out.
-        </p>
-        <div className="bd-toggle" role="group" aria-label="Team">
-          {Object.entries(LEAGUES).map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={league === k} onClick={() => choose(k)}>
-              {label}
-            </button>
-          ))}
+    <>
+      <header className="bd-hero">
+        <div className="bd-wrap">
+          <nav className="bd-top">
+            <a href="https://www.keenanjajeh.com/">Keenan Jajeh</a>
+            <div className="bd-toggle" role="group" aria-label="Team">
+              {Object.entries(LEAGUES).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={league === k} onClick={() => choose(k)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          <p className="bd-kicker">
+            DePaul {who} basketball <span className="num">{team.wins}–{team.losses}</span> · every box score through {dateLabel(data.asOf)}
+          </p>
+          <h1>Three players produce {pct(top3Share, 0)} of DePaul's {"box‑score"} production.</h1>
+          <div className="bd-lede">
+            <p>
+              Each slice is one player's share of everything the team has put in the box score
+              this season. The thin bar under it is the same players' share of minutes.
+            </p>
+            <label className="bd-pool">
+              Split a pool of
+              <span className="bd-pool-field">
+                <span aria-hidden>$</span>
+                <input
+                  inputMode="numeric"
+                  placeholder="any amount"
+                  aria-label="Pool amount in dollars"
+                  value={pool ? pool.toLocaleString("en-US") : ""}
+                  onChange={(e) => setRaw(e.target.value)}
+                />
+              </span>
+              the same way.
+            </label>
+          </div>
+
+          <SplitBar key={league} players={ours} team={team} pool={pool} selected={selected} onSelect={setSelected} />
         </div>
       </header>
 
-      <section className="bd-tiles" aria-label="Summary">
-        <div className="bd-tile">
-          <span>Record</span>
-          <strong>{team.wins}–{team.losses}</strong>
+      <main>
+        <section className="bd-sec">
+          <div className="bd-wrap bd-sec-grid">
+            <div className="bd-rail">
+              <h2>Against the rest of the Big East</h2>
+              <p>
+                All {rotation} Big East {who} players with at least {data.minNow} minutes this season.
+                Higher means more production for every minute on the floor; further right means a bigger role.
+              </p>
+            </div>
+            <div className="bd-body">
+              <Landscape players={lg.players} depaulId={data.depaul} labelIds={ours.slice(0, 3).map((p) => p.id)} />
+              <h3>Where each DePaul player ranks in the conference</h3>
+              <PercentileStrip players={ours} />
+            </div>
+          </div>
+        </section>
+
+        <section className="bd-sec">
+          <div className="bd-wrap bd-sec-grid">
+            <div className="bd-rail">
+              <h2>Who is breaking out</h2>
+              <p>
+                Change in production per 40 minutes from {data.prevSeason} to {data.season}, for players
+                with real minutes in both. A jump is good news, and it's the same list other programs
+                will be reading before the portal opens.
+              </p>
+            </div>
+            <div className="bd-body bd-split">
+              <div>
+                <h3>DePaul</h3>
+                <DePaulChanges players={ours} />
+              </div>
+              <div>
+                <h3>Biggest jumps in the conference</h3>
+                <BigEastBreakouts players={lg.players} depaulId={data.depaul} />
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bd-close">
+        <div className="bd-wrap">
+          <h2>What this becomes with DePaul's own data</h2>
+          <div className="bd-ideas">
+            <article>
+              <h3>Production per dollar</h3>
+              <p>Join this to the revenue-share figures already in Teamworks, and every allocation gets a production-per-dollar read, by sport, under the cap.</p>
+            </article>
+            <article>
+              <h3>On the court and off it</h3>
+              <p>JABA already measures each athlete's audience. Put that beside on-court contribution to see who is undervalued on both, and who brands should hear about first.</p>
+            </article>
+            <article>
+              <h3>A portal board</h3>
+              <p>The same pipeline runs on every Division I player: rank transfer targets by how their production should carry over to the Big East. I built that kind of model for baseball in <a href="/will-it-translate/">Will It Translate</a>.</p>
+            </article>
+          </div>
+
+          <div className="bd-contact">
+            <p>I'd like to build one of these with your team.</p>
+            <p className="bd-contact-line">
+              <a href="https://www.keenanjajeh.com/">Keenan Jajeh</a>
+              <a href="mailto:kjajeh@depaul.edu">kjajeh@depaul.edu</a>
+              <a href="tel:+18476510471" className="num">(847) 651-0471</a>
+            </p>
+          </div>
+
+          <div className="bd-method">
+            <h3>How the numbers work</h3>
+            <p>
+              Production is Hollinger's Game Score over season totals: points, plus credit for made shots, rebounds,
+              assists, steals and blocks, minus missed shots, turnovers and fouls. A player's share is their total over
+              the team's (negative totals count as zero); wins produced is that share times the team's wins. Percentiles
+              compare production per 40 minutes among Big East players with {data.minNow}+ minutes; breakouts also need{" "}
+              {data.minPrev}+ minutes last season. Box scores undercount defense and the season is young, so small samples
+              move fast. Current rosters only, from ESPN's public box scores, refreshed {dateLabel(data.asOf)}.
+              Independent analysis by a DePaul alum (CS '24); not affiliated with or endorsed by DePaul Athletics.
+            </p>
+          </div>
         </div>
-        <div className="bd-tile">
-          <span>Top 3 players' share of production</span>
-          <strong>{pct(top3Share, 0)}</strong>
-          <small>{top3.map((p) => lastName(p.name)).join(", ")}</small>
-        </div>
-        <div className="bd-tile">
-          <span>Players in the Big East's top quarter</span>
-          <strong>{topQuarter}</strong>
-          <small>by production per 40 minutes</small>
-        </div>
-      </section>
-
-      <section className="bd-sec">
-        <h2><span>1</span>Where the production comes from</h2>
-        <p className="bd-sub">
-          Each player's share of the {who} team's total box-score production this season. The gray
-          tick is their share of minutes: a bar that runs past its tick means the player produces
-          more than their playing time would suggest.
-        </p>
-        <ShareChart players={ours} team={team} selected={selected} onSelect={setSelected} />
-      </section>
-
-      <section className="bd-sec">
-        <h2><span>2</span>What a split would look like</h2>
-        <p className="bd-sub">
-          The same roster, split three ways. Leave the amount blank to see percentages, or type
-          any pool size to see it in dollars.
-        </p>
-        <PoolSplit players={ours} />
-      </section>
-
-      <section className="bd-sec">
-        <h2><span>3</span>DePaul against the Big East</h2>
-        <p className="bd-sub">
-          All {lg.players.filter((p) => p.rotation).length} Big East {who} players with at least {data.minNow} minutes.
-          Higher means more production per minute on the floor; further right means a bigger role.
-        </p>
-        <Landscape players={lg.players} depaulId={data.depaul} labelIds={top3.map((p) => p.id)} />
-        <h3>Big East percentile, production per 40</h3>
-        <PercentileStrip players={ours} />
-      </section>
-
-      <section className="bd-sec">
-        <h2><span>4</span>Who is breaking out</h2>
-        <p className="bd-sub">
-          Change in production per 40 from {data.prevSeason} to {data.season}, for players with
-          real minutes in both seasons. A big jump is good news, and it's also the list other
-          programs will be reading before the portal opens.
-        </p>
-        <DePaulChanges players={ours} />
-        <h3>Biggest jumps in the Big East</h3>
-        <BigEastBreakouts players={lg.players} depaulId={data.depaul} />
-      </section>
-
-      <section className="bd-sec bd-next">
-        <h2><span>5</span>What this could become with DePaul's own data</h2>
-        <div className="bd-cards">
-          <article>
-            <h3>Production per dollar</h3>
-            <p>Join this to the revenue-share figures already in Teamworks, and every allocation gets a production-per-dollar read, by sport, under the cap.</p>
-          </article>
-          <article>
-            <h3>On the court and off it</h3>
-            <p>JABA already measures each athlete's audience. Put that beside on-court contribution and you can see who is undervalued on both, and who brands should hear about first.</p>
-          </article>
-          <article>
-            <h3>A portal board</h3>
-            <p>The same pipeline runs on every Division I player: rank transfer targets by how their production should carry over to the Big East, before the window opens. I built that kind of model for baseball in <a href="/will-it-translate/">Will It Translate</a>.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="bd-sec bd-method">
-        <h2>How the numbers work</h2>
-        <ul>
-          <li><strong>Production</strong> is Hollinger's Game Score over season totals: points, plus credit for made shots, rebounds, assists, steals and blocks, minus missed shots, turnovers and fouls.</li>
-          <li><strong>Share of production</strong> is a player's total divided by the team's (negative totals count as zero). <strong>Wins produced</strong> is that share times the team's wins.</li>
-          <li><strong>Percentiles</strong> compare production per 40 minutes among Big East players with {data.minNow}+ minutes. <strong>Breakouts</strong> need {data.minPrev}+ minutes last season too.</li>
-          <li>Box scores undercount defense, and it's early in the season, so small samples move fast. Current rosters only; source: ESPN public box scores, refreshed {dateLabel(data.asOf)}.</li>
-        </ul>
-      </section>
-
-      <footer className="bd-foot">
-        <p>Independent analysis by <a href="https://www.keenanjajeh.com/">Keenan Jajeh</a> (DePaul CS '24) from public box scores. Not affiliated with or endorsed by DePaul Athletics.</p>
-        <p><a href="mailto:kjajeh@depaul.edu">kjajeh@depaul.edu</a> · (847) 651-0471</p>
       </footer>
-    </main>
+    </>
   );
 }

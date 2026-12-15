@@ -11,7 +11,7 @@ export default function Landscape({ players, depaulId, labelIds }) {
   const [query, setQuery] = useState("");
 
   const pts = useMemo(() => players.filter((p) => p.rotation), [players]);
-  const h = width < 560 ? 300 : 380;
+  const h = width < 560 ? 300 : 440;
   const m = { l: 36, r: 14, t: 12, b: 38 };
 
   const xMax = Math.max(...pts.map((p) => p.min));
