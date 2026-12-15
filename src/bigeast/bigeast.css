@@ -71,7 +71,26 @@ button, input { font: inherit; color: inherit; }
 .bd-error { padding: 48px; color: var(--ink-2); }
 
 /* ---------- The royal field ---------- */
-.bd-hero { background: var(--royal); color: var(--on-dark); padding: 28px 0 56px; }
+/* The field fades into the page over --fade, below all of its text. The stops follow a
+   smootherstep curve (mixed in OKLab), so the blend starts and ends with no visible edge. */
+.bd-hero {
+  --fade: 320px;
+  --end: calc(100% - var(--fade));
+  color: var(--on-dark);
+  padding: 28px 0 calc(56px + var(--fade));
+  background: var(--royal);
+  background: linear-gradient(to bottom, var(--royal) var(--end), var(--page));
+  background: linear-gradient(to bottom,
+    var(--royal) var(--end),
+    color-mix(in oklab, var(--royal), var(--page) 1.6%) calc(var(--end) + var(--fade) * 0.125),
+    color-mix(in oklab, var(--royal), var(--page) 10.4%) calc(var(--end) + var(--fade) * 0.25),
+    color-mix(in oklab, var(--royal), var(--page) 27.5%) calc(var(--end) + var(--fade) * 0.375),
+    color-mix(in oklab, var(--royal), var(--page) 50%) calc(var(--end) + var(--fade) * 0.5),
+    color-mix(in oklab, var(--royal), var(--page) 72.5%) calc(var(--end) + var(--fade) * 0.625),
+    color-mix(in oklab, var(--royal), var(--page) 89.6%) calc(var(--end) + var(--fade) * 0.75),
+    color-mix(in oklab, var(--royal), var(--page) 98.4%) calc(var(--end) + var(--fade) * 0.875),
+    var(--page));
+}
 .bd-hero--empty { min-height: 100vh; }
 .bd-hero :focus-visible { outline-color: #fff; }
 
@@ -171,7 +190,7 @@ button, input { font: inherit; color: inherit; }
 .sb-foot { margin-top: 20px; color: var(--on-dark-3); font-size: 0.85rem; max-width: 60rem; }
 
 /* ---------- Open page sections ---------- */
-.bd-sec { padding: 96px 0 0; }
+.bd-sec { padding: 8px 0 0; } /* the hero's fade already opens the space above */
 .bd-sec + .bd-sec { padding-top: 112px; }
 .bd-sec-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 64px; align-items: start; }
 .bd-rail { position: sticky; top: 40px; }
@@ -259,7 +278,23 @@ button, input { font: inherit; color: inherit; }
 .bd-table tr.is-us th small { color: var(--us); opacity: 0.8; }
 
 /* ---------- Closing field ---------- */
-.bd-close { margin-top: 128px; padding: 96px 0 56px; background: var(--night); color: var(--on-dark); }
+.bd-close {
+  --fade: 340px;
+  margin-top: 24px;
+  padding: calc(96px + var(--fade)) 0 56px;
+  color: var(--on-dark);
+  background: var(--night);
+  background: linear-gradient(to bottom,
+    var(--page),
+    color-mix(in oklab, var(--page), var(--night) 1.6%) calc(var(--fade) * 0.125),
+    color-mix(in oklab, var(--page), var(--night) 10.4%) calc(var(--fade) * 0.25),
+    color-mix(in oklab, var(--page), var(--night) 27.5%) calc(var(--fade) * 0.375),
+    color-mix(in oklab, var(--page), var(--night) 50%) calc(var(--fade) * 0.5),
+    color-mix(in oklab, var(--page), var(--night) 72.5%) calc(var(--fade) * 0.625),
+    color-mix(in oklab, var(--page), var(--night) 89.6%) calc(var(--fade) * 0.75),
+    color-mix(in oklab, var(--page), var(--night) 98.4%) calc(var(--fade) * 0.875),
+    var(--night) var(--fade));
+}
 .bd-close h2 { font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; max-width: 18ch; }
 .bd-ideas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 56px; }
 .bd-ideas h3 { font-size: 1.4rem; margin-bottom: 10px; }
@@ -288,7 +323,7 @@ button, input { font: inherit; color: inherit; }
   .bd-wrap { padding: 0 16px; }
   .full { display: none; }
   .short { display: inline; }
-  .bd-hero { padding: 18px 0 40px; }
+  .bd-hero { --fade: 200px; padding: 18px 0 calc(40px + var(--fade)); }
   .bd-top { margin-bottom: 40px; }
   .bd-toggle { gap: 18px; }
   .bd-lede { grid-template-columns: minmax(0, 1fr); margin: 20px 0 36px; }
@@ -302,7 +337,7 @@ button, input { font: inherit; color: inherit; }
   .sb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
   .sb-stats dd { font-size: 1.4rem; }
   .sb-index { columns: 2; column-gap: 20px; }
-  .bd-sec { padding-top: 64px; }
+  .bd-sec { padding-top: 8px; }
   .bd-sec + .bd-sec { padding-top: 72px; }
   .bd-rail h2 { font-size: 1.9rem; }
   .bd-land-tools { flex-direction: column; align-items: stretch; }
@@ -312,7 +347,7 @@ button, input { font: inherit; color: inherit; }
   .bd-diverge li { grid-template-columns: 118px minmax(0, 1fr) 46px; gap: 10px; }
   .bd-table { font-size: 0.92rem; }
   .bd-table th, .bd-table td { padding-left: 10px; }
-  .bd-close { margin-top: 88px; padding: 64px 0 40px; }
+  .bd-close { --fade: 220px; margin-top: 32px; padding: calc(64px + var(--fade)) 0 40px; }
   .bd-ideas { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 36px; }
   .bd-contact { margin-top: 64px; }
 }
