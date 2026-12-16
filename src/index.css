@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* Design tokens. Type and the sign plates follow CTA wayfinding: one grotesque,
-   white on black, line colors as markers. */
+/* Design tokens. Words are set in Gowun Dodum, Keenan's face across the site. The sign
+   plates in the scene follow CTA wayfinding instead: Archivo (a grotesque), white on black,
+   line colors as markers. */
 @theme {
   /* Homepage palette: background, surface, text, muted text, border. The CTA line
      colors below mark landmarks in the scene and are not used as UI accents. */
@@ -11,8 +12,8 @@
   --color-mist: #94a3b8;
   --color-edge: #2a3444;
   --radius-ui: 6px;
-  --font-display: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-sans: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: "Gowun Dodum", "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sign: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --color-sign: #121212;
   --color-sign-ink: #f4f4f1;
   --color-line-brown: #62361b;
@@ -53,7 +54,7 @@ body {
   pointer-events: none;
 }
 .river-title-day { color: #162a32; }
-.river-title h1 { font-weight: 800; font-size: clamp(2.6rem, 3.6vw, 4rem); line-height: 1; letter-spacing: -0.01em; margin: 0 0 .4rem; }
+.river-title h1 { font-weight: 400; font-size: clamp(2.8rem, 3.9vw, 4.3rem); line-height: 1; letter-spacing: -0.02em; margin: 0 0 .4rem; }
 .river-role { font-size: clamp(.98rem, 1.1vw, 1.15rem); }
 
 /* Arrival: the name rises out of its own baseline, then the role. The negative delay

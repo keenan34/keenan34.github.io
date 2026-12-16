@@ -90,7 +90,7 @@ function SignIn() {
       <input className={input} type="email" placeholder="Email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
       <input className={input} type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       <button className="ref-btn ref-btn--solid">Sign in</button>
-      {error && <p className="ref-small font-bold">{error}</p>}
+      {error && <p className="ref-small">{error}</p>}
     </form>
   );
 }
@@ -177,7 +177,7 @@ function Tracker() {
         {tabButton("jobs", "Jobs")}
         {tabButton("people", `People (${people.length})`)}
       </div>
-      {error && <p className="my-3 ref-small font-bold">{error}</p>}
+      {error && <p className="my-3 ref-small">{error}</p>}
 
       {tab === "people" ? (
         <People jobs={jobs} people={people} setPeople={setPeople}
@@ -340,12 +340,12 @@ function Person({ person, jobs, assignments, setError, onChange, onDelete, onAss
                 <label className="flex cursor-pointer items-center gap-3 rounded-[var(--radius)] px-2 py-2 hover:bg-[var(--bg)]">
                   <input type="checkbox" className="size-5 accent-[var(--text)]" checked={!!a} onChange={(e) => toggle(job, e.target.checked)} />
                   <span className="flex-1 ref-small">
-                    <span className="font-semibold">{job.title}</span>
+                    <span className="">{job.title}</span>
                     <span className="ref-muted"> · {job.company}</span>
                     {hidden && <span className="ref-muted"> (hidden: {hidden})</span>}
                   </span>
                   {a?.referred_at && (
-                    <span className="ref-small font-bold">
+                    <span className="ref-small">
                       Referred{a.referred_by && a.referred_by !== "self" ? ` via ${a.referred_by}` : ""}, {fmt(a.referred_at)}
                     </span>
                   )}
@@ -425,7 +425,7 @@ function AddForm({ people, onAdded }) {
         <input type="checkbox" checked={form.show_shared} onChange={set("show_shared")} /> Show on shared page
       </label>
       <button className="ref-btn ref-btn--solid lg:col-start-3">Add job</button>
-      {error && <p className="ref-small font-bold sm:col-span-2 lg:col-span-3">{error}</p>}
+      {error && <p className="ref-small sm:col-span-2 lg:col-span-3">{error}</p>}
     </form>
   );
 }
@@ -470,7 +470,7 @@ function Row({ job, people, referrals, onUpdate, onDelete }) {
               <button onClick={save} className="ref-btn ref-btn--small ref-btn--solid"><Save size={16} /> Save</button>
               <button onClick={() => setEdit(null)} className="ref-btn ref-btn--small"><X size={16} /> Cancel</button>
             </div>
-            {error && <p className="ref-small font-bold sm:col-span-3">{error}</p>}
+            {error && <p className="ref-small sm:col-span-3">{error}</p>}
           </div>
         </td>
       </tr>
@@ -481,7 +481,7 @@ function Row({ job, people, referrals, onUpdate, onDelete }) {
     <tr className="align-top">
       <td className="p-2">
         <span className="ref-muted">{job.company}</span>
-        <a href={job.url} target="_blank" rel="noopener noreferrer" className="block font-bold underline-offset-2 hover:underline">{job.title}</a>
+        <a href={job.url} target="_blank" rel="noopener noreferrer" className="block underline-offset-2 hover:underline">{job.title}</a>
         <div className="ref-muted">{[job.location, job.job_id].filter(Boolean).join(" · ")}</div>
         {job.notes && <div className="mt-1 whitespace-pre-wrap ref-small ref-muted">{job.notes}</div>}
       </td>

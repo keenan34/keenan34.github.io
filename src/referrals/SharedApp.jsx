@@ -148,7 +148,7 @@ function JobCard({ job, onChange }) {
       <div className="min-w-0">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <h3 className="ref-h2">{job.title}</h3>
-        <p className={`ref-small shrink-0 font-bold sm:pt-1 ${isNew ? "ref-muted" : ""}`}>{isNew ? "Waiting for referral" : "Referred"}</p>
+        <p className={`ref-small shrink-0 sm:pt-1 ${isNew ? "ref-muted" : ""}`}>{isNew ? "Waiting for referral" : "Referred"}</p>
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-4">
@@ -196,14 +196,14 @@ function JobCard({ job, onChange }) {
         </div>
       {isNew && form && (
         <div className="mt-4 grid gap-3">
-          <p className="font-bold">Who referred Keenan?</p>
+          <p className="">Who referred Keenan?</p>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
             {choice("self", "I did")}
             {choice("other", "Someone I know")}
           </div>
           {form.who === "other" && (
             <label className="grid gap-1">
-              <span className="ref-small font-bold">Their name <span className="ref-muted font-normal">(optional)</span></span>
+              <span className="ref-small">Their name <span className="ref-muted font-normal">(optional)</span></span>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={100}
                 autoComplete="off" className="ref-field min-h-[52px]" />
             </label>
@@ -216,7 +216,7 @@ function JobCard({ job, onChange }) {
           </div>
         </div>
       )}
-        {message && <p className="ref-small mt-3 font-bold" role="status">{message}</p>}
+        {message && <p className="ref-small mt-3" role="status">{message}</p>}
       </div>
     </article>
   );

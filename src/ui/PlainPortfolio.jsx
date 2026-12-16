@@ -8,9 +8,9 @@ export default function PlainPortfolio() {
     <main className="h-full overflow-y-auto">
       <div className="mx-auto max-w-2xl space-y-12 px-5 py-10">
         <AboutPanel />
-        <section id="meet"><h2 className="mb-4 text-2xl font-bold text-ink">Meet with Keenan</h2><MeetingPanel /></section>
+        <section id="meet"><h2 className="mb-4 text-2xl text-ink">Meet with Keenan</h2><MeetingPanel /></section>
         <section>
-          <h2 className="mb-4 text-2xl font-bold text-ink">Projects</h2>
+          <h2 className="mb-4 text-2xl text-ink">Projects</h2>
           <ProjectsPanel />
         </section>
       </div>

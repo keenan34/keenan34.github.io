@@ -7,7 +7,8 @@
   --accent: #00843d;
   --border: #cbd0d2;
   --radius: 6px;
-  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font: "Gowun Dodum", "Archivo", "Helvetica Neue", Arial, sans-serif;  /* Keenan's face; one weight */
+  --figures: "Archivo", "Helvetica Neue", Arial, sans-serif;  /* tables and counts */
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;  /* job IDs only */
 
   height: 100%;
@@ -22,10 +23,10 @@
 .ref *:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 .ref option { background: var(--surface); color: var(--text); }
 
-/* Type scale: 30 / 21 / 17 / 15. */
-.ref-title { font-size: 30px; font-weight: 800; line-height: 1.1; }
+/* Type scale: 32 / 22 / 17 / 15. Gowun Dodum has one weight, so size does the work bold used to. */
+.ref-title { font-size: 32px; font-weight: 400; line-height: 1.1; letter-spacing: -0.01em; }
 @media (min-width: 1024px) { .ref-hero { font-size: 46px; max-width: 22ch; margin-inline: auto; } }
-.ref-h2 { font-size: 21px; font-weight: 700; line-height: 1.25; }
+.ref-h2 { font-size: 22px; font-weight: 400; line-height: 1.25; }
 .ref-small { font-size: 15px; }
 .ref-muted { color: var(--muted); }
 .ref-mono { font-family: var(--mono); font-size: 0.95em; }
@@ -40,7 +41,7 @@
 .ref-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 52px; padding: 0 18px; border-radius: var(--radius);
-  font: inherit; font-weight: 700;
+  font: inherit;
   border: 2px solid var(--text); background: var(--surface); color: var(--text);
   cursor: pointer; text-decoration: none;
 }
@@ -61,11 +62,12 @@
 }
 .ref-field::placeholder { color: var(--muted); }
 
-.ref-tab { font: inherit; font-weight: 700; font-size: 15px; padding: 8px 16px; border-radius: var(--radius);
+.ref-tab { font: inherit; font-size: 15px; padding: 8px 16px; border-radius: var(--radius);
   border: 2px solid var(--text); background: transparent; color: var(--text); cursor: pointer; }
 .ref-tab[aria-selected="true"] { background: var(--text); color: var(--surface); }
 
-/* Row rules stay: they keep wide rows readable. */
+/* Row rules stay: they keep wide rows readable. Tables are data, so they stay in Archivo. */
+.ref-table { font-family: var(--figures); font-variant-numeric: tabular-nums; }
 .ref-table th { font-size: 14px; font-weight: 700; color: var(--muted); }
 .ref-table td, .ref-table th { padding: 10px 8px; vertical-align: top; }
 .ref-table tbody tr { border-top: 1px solid var(--border); }

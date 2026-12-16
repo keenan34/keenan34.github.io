@@ -56,7 +56,7 @@ export default function Drawer({ title, side = "right", onClose, children }) {
     >
       <div className="flex items-center justify-between gap-4 px-5 py-3 sm:px-6 sm:pt-5 sm:pb-2">
         <span aria-hidden="true" className="w-8 sm:hidden" />
-        <h2 className="text-center text-lg font-semibold text-ink">{title}</h2>
+        <h2 className="text-center text-lg text-ink">{title}</h2>
         <button
           type="button"
           onClick={onClose}

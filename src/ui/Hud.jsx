@@ -40,7 +40,7 @@ export default function Hud({ paused, onTogglePause, section, onBack, night, pha
       <button
         type="button"
         onClick={onTogglePause}
-        className={`absolute right-4 top-4 grid h-10 w-10 place-items-center transition-colors hover:text-white sm:right-6 sm:top-6 ${plate}`}
+        className={`absolute right-4 top-4 grid h-10 w-10 font-sign place-items-center transition-colors hover:text-white sm:right-6 sm:top-6 ${plate}`}
         aria-label={paused ? "Play animation" : "Pause animation"}
         title={paused ? "Play animation" : "Pause animation"}
       >
@@ -57,7 +57,7 @@ export default function Hud({ paused, onTogglePause, section, onBack, night, pha
           <motion.button
             type="button"
             onClick={onBack}
-            className={`fixed bottom-6 z-30 hidden -translate-x-1/2 items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-sign-ink hover:text-sign sm:inline-flex ${plate}`}
+            className={`fixed bottom-6 z-30 hidden -translate-x-1/2 items-center gap-2 px-4 py-2.5 font-sign text-sm font-semibold transition-colors hover:bg-sign-ink hover:text-sign sm:inline-flex ${plate}`}
             style={{ left: backLeft }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
