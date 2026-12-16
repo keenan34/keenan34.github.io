@@ -37,7 +37,7 @@
     --them: #3a4557;
     --down: #e8636b;
     --night: #060c17;
-    --close-fade: 180px;
+    --close-fade: 220px;
     --close-fade-sm: 140px;
   }
 }
@@ -53,7 +53,7 @@
   --them: #3a4557;
   --down: #e8636b;
   --night: #060c17;
-  --close-fade: 180px;
+  --close-fade: 220px;
   --close-fade-sm: 140px;
 }
 
@@ -79,14 +79,16 @@ button, input { font: inherit; color: inherit; }
 .bd-error { padding: 48px; color: var(--ink-2); }
 
 /* ---------- The royal field ---------- */
-/* The field fades into the page over --fade, below all of its text. The stops follow a
+/* The field fades into the page over --fade. The fade begins behind the last of the field's
+   content (where it has only lightened slightly, so white text still reads) and runs on below
+   it, so the blend is long without adding more solid blue. The stops follow a
    smootherstep curve (mixed in OKLab), so the blend starts and ends with no visible edge. */
 .bd-hero {
-  --fade: 560px;
+  --fade: 620px;
   border-top: 4px solid var(--depaul-red);
   --end: calc(100% - var(--fade));
   color: var(--on-dark);
-  padding: 28px 0 calc(56px + var(--fade));
+  padding: 28px 0 calc(var(--fade) * 0.64);
   background: var(--royal);
   background: linear-gradient(to bottom, var(--royal) var(--end), var(--page));
   background: linear-gradient(to bottom,
@@ -274,9 +276,9 @@ main { margin-top: calc(var(--tuck-top) * -1); }
 
 /* ---------- Closing field ---------- */
 .bd-close {
-  --fade: var(--close-fade, 560px);
+  --fade: var(--close-fade, 640px);
   margin-top: calc(var(--tuck-bottom) * -1);
-  padding: calc(96px + var(--fade)) 0 56px;
+  padding: calc(var(--fade) * 0.72 + 24px) 0 56px;
   color: var(--on-dark);
   background: var(--night);
   background: linear-gradient(to bottom,
@@ -319,7 +321,7 @@ main { margin-top: calc(var(--tuck-top) * -1); }
   .full { display: none; }
   .short { display: inline; }
   :root { --tuck-top: 90px; --tuck-bottom: 80px; }
-  .bd-hero { border-top-width: 3px; --fade: 340px; padding: 18px 0 calc(40px + var(--fade)); }
+  .bd-hero { border-top-width: 3px; --fade: 420px; padding: 18px 0 calc(var(--fade) * 0.64); }
   .bd-top { margin-bottom: 24px; }
   /* Thumb-sized targets: ~44px tall without changing how they look. */
   .bd-top > a { padding: 12px 0; }
@@ -352,7 +354,7 @@ main { margin-top: calc(var(--tuck-top) * -1); }
   .bd-diverge li { grid-template-columns: 118px minmax(0, 1fr) 46px; gap: 10px; }
   .bd-table { font-size: 0.92rem; }
   .bd-table th, .bd-table td { padding-left: 10px; }
-  .bd-close { --fade: var(--close-fade-sm, 360px); margin-top: calc(var(--tuck-bottom) * -1); padding: calc(64px + var(--fade)) 0 40px; }
+  .bd-close { --fade: var(--close-fade-sm, 420px); margin-top: calc(var(--tuck-bottom) * -1); padding: calc(var(--fade) * 0.72 + 16px) 0 40px; }
   .bd-ideas { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 36px; }
   .bd-contact { margin-top: 64px; }
   .bd-contact-line { flex-direction: column; gap: 0; }
