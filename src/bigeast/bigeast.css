@@ -15,6 +15,7 @@
   --them: #b9c2d1;
   --down: #d23b45;
   --night: #0a1a33;
+  --depaul-red: #e4002b; /* the school's red: one thin stripe on the field, never in the charts */
   --on-dark: #ffffff;
   --on-dark-2: rgba(255, 255, 255, 0.72);
   --on-dark-3: rgba(255, 255, 255, 0.5);
@@ -76,6 +77,7 @@ button, input { font: inherit; color: inherit; }
    smootherstep curve (mixed in OKLab), so the blend starts and ends with no visible edge. */
 .bd-hero {
   --fade: 320px;
+  border-top: 4px solid var(--depaul-red);
   --end: calc(100% - var(--fade));
   color: var(--on-dark);
   padding: 28px 0 calc(56px + var(--fade));
@@ -309,7 +311,7 @@ button, input { font: inherit; color: inherit; }
   .bd-wrap { padding: 0 16px; }
   .full { display: none; }
   .short { display: inline; }
-  .bd-hero { --fade: 200px; padding: 18px 0 calc(40px + var(--fade)); }
+  .bd-hero { border-top-width: 3px; --fade: 200px; padding: 18px 0 calc(40px + var(--fade)); }
   .bd-top { margin-bottom: 24px; }
   /* Thumb-sized targets: ~44px tall without changing how they look. */
   .bd-top > a { padding: 12px 0; }
