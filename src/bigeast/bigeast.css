@@ -15,6 +15,8 @@
   --them: #b9c2d1;
   --down: #d23b45;
   --night: #0a1a33;
+  --tuck-top: 160px;    /* first section starts under the faint end of the top fade */
+  --tuck-bottom: 150px; /* the bottom fade starts under the end of the last section */
   --depaul-red: #e4002b; /* the school's red: one thin stripe on the field, never in the charts */
   --on-dark: #ffffff;
   --on-dark-2: rgba(255, 255, 255, 0.72);
@@ -35,6 +37,8 @@
     --them: #3a4557;
     --down: #e8636b;
     --night: #060c17;
+    --close-fade: 180px;
+    --close-fade-sm: 140px;
   }
 }
 :root[data-theme="dark"] {
@@ -49,6 +53,8 @@
   --them: #3a4557;
   --down: #e8636b;
   --night: #060c17;
+  --close-fade: 180px;
+  --close-fade-sm: 140px;
 }
 
 * { box-sizing: border-box; }
@@ -76,7 +82,7 @@ button, input { font: inherit; color: inherit; }
 /* The field fades into the page over --fade, below all of its text. The stops follow a
    smootherstep curve (mixed in OKLab), so the blend starts and ends with no visible edge. */
 .bd-hero {
-  --fade: 320px;
+  --fade: 560px;
   border-top: 4px solid var(--depaul-red);
   --end: calc(100% - var(--fade));
   color: var(--on-dark);
@@ -178,6 +184,7 @@ button, input { font: inherit; color: inherit; }
 .sb-foot { margin-top: 20px; color: var(--on-dark-3); font-size: 0.85rem; max-width: 60rem; }
 
 /* ---------- Open page sections ---------- */
+main { margin-top: calc(var(--tuck-top) * -1); }
 .bd-sec { padding: 8px 0 0; } /* the hero's fade already opens the space above */
 .bd-sec + .bd-sec { padding-top: 112px; }
 .bd-sec-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 64px; align-items: start; }
@@ -267,8 +274,8 @@ button, input { font: inherit; color: inherit; }
 
 /* ---------- Closing field ---------- */
 .bd-close {
-  --fade: 340px;
-  margin-top: 24px;
+  --fade: var(--close-fade, 560px);
+  margin-top: calc(var(--tuck-bottom) * -1);
   padding: calc(96px + var(--fade)) 0 56px;
   color: var(--on-dark);
   background: var(--night);
@@ -311,7 +318,8 @@ button, input { font: inherit; color: inherit; }
   .bd-wrap { padding: 0 16px; }
   .full { display: none; }
   .short { display: inline; }
-  .bd-hero { border-top-width: 3px; --fade: 200px; padding: 18px 0 calc(40px + var(--fade)); }
+  :root { --tuck-top: 90px; --tuck-bottom: 80px; }
+  .bd-hero { border-top-width: 3px; --fade: 340px; padding: 18px 0 calc(40px + var(--fade)); }
   .bd-top { margin-bottom: 24px; }
   /* Thumb-sized targets: ~44px tall without changing how they look. */
   .bd-top > a { padding: 12px 0; }
@@ -344,7 +352,7 @@ button, input { font: inherit; color: inherit; }
   .bd-diverge li { grid-template-columns: 118px minmax(0, 1fr) 46px; gap: 10px; }
   .bd-table { font-size: 0.92rem; }
   .bd-table th, .bd-table td { padding-left: 10px; }
-  .bd-close { --fade: 220px; margin-top: 32px; padding: calc(64px + var(--fade)) 0 40px; }
+  .bd-close { --fade: var(--close-fade-sm, 360px); margin-top: calc(var(--tuck-bottom) * -1); padding: calc(64px + var(--fade)) 0 40px; }
   .bd-ideas { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 36px; }
   .bd-contact { margin-top: 64px; }
   .bd-contact-line { flex-direction: column; gap: 0; }
