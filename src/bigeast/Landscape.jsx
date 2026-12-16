@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import useWidth from "../witapp/useWidth.js";
-import { int, lastName, num, ordinal, ticks } from "./data.js";
+import { int, lastName, num, ordinal, shortName, ticks } from "./data.js";
 
 // Every Big East rotation player: minutes on x, production per 40 on y. DePaul in blue,
 // the rest of the conference in gray. Hover (or tap) a dot, or search a name.
@@ -11,7 +11,7 @@ export default function Landscape({ players, depaulId, labelIds }) {
   const [query, setQuery] = useState("");
 
   const pts = useMemo(() => players.filter((p) => p.rotation), [players]);
-  const h = width < 560 ? 300 : 440;
+  const h = width < 560 ? 330 : 440;
   const m = { l: 36, r: 14, t: 12, b: 38 };
 
   const xMax = Math.max(...pts.map((p) => p.min));
@@ -147,7 +147,10 @@ export function PercentileStrip({ players }) {
     <ul className="bd-strip">
       {rows.map((p) => (
         <li key={p.id}>
-          <span className="bd-strip-name">{p.name}</span>
+          <span className="bd-strip-name">
+            <span className="full">{p.name}</span>
+            <span className="short">{shortName(p.name)}</span>
+          </span>
           <span className="bd-strip-track" aria-hidden>
             <i style={{ left: "25%" }} /><i style={{ left: "50%" }} /><i style={{ left: "75%" }} />
             <b style={{ left: `${p.pct}%` }} />

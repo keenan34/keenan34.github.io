@@ -51,6 +51,7 @@
 }
 
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--page);
@@ -309,24 +310,33 @@ button, input { font: inherit; color: inherit; }
   .full { display: none; }
   .short { display: inline; }
   .bd-hero { --fade: 200px; padding: 18px 0 calc(40px + var(--fade)); }
-  .bd-top { margin-bottom: 40px; }
+  .bd-top { margin-bottom: 24px; }
+  /* Thumb-sized targets: ~44px tall without changing how they look. */
+  .bd-top > a { padding: 12px 0; }
   .bd-toggle { gap: 18px; }
-  .bd-lede { margin: 20px 0 36px; }
-  .sb-labels { height: 50px; }
-  .sb-label b { font-size: 1.1rem; }
-  .sb-label em { font-size: 0.78rem; }
+  .bd-toggle button { padding: 11px 0 9px; }
+  .bd-kicker { font-size: 0.92rem; margin-bottom: 12px; }
+  .bd-hero h1 { font-size: clamp(2.1rem, 10.5vw, 2.6rem); }
+  .bd-lede { margin: 16px 0 24px; font-size: 1rem; }
+  .sb-labels { height: 44px; }
+  .sb-label { padding-left: 1px; }
+  .sb-label b { font-size: 1.05rem; }
+  .sb-label em { font-size: 0.75rem; }
   .sb-row--prod .sb-seg { height: 64px; border-right-width: 2px; }
   .sb-row--min .sb-seg { border-right-width: 2px; }
   .sb-detail { margin-top: 32px; padding-top: 22px; }
   .sb-who h2 { font-size: 1.7rem; }
   .sb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
   .sb-stats dd { font-size: 1.4rem; }
-  .sb-index { columns: 2; column-gap: 20px; }
+  .sb-index { columns: 2; column-gap: 20px; margin-top: 24px; }
+  .sb-index button { padding: 11px 0; }
   .bd-sec { padding-top: 8px; }
   .bd-sec + .bd-sec { padding-top: 72px; }
   .bd-rail h2 { font-size: 1.9rem; }
   .bd-land-tools { flex-direction: column; align-items: stretch; }
   .bd-search input, .bd-search ul { width: 100%; }
+  .bd-search input { height: 44px; }
+  .bd-search li button { padding: 11px 10px; }
   .bd-search ul { left: 0; }
   .bd-strip li { grid-template-columns: 112px minmax(0, 1fr) 44px; gap: 12px; }
   .bd-diverge li { grid-template-columns: 118px minmax(0, 1fr) 46px; gap: 10px; }
@@ -335,6 +345,8 @@ button, input { font: inherit; color: inherit; }
   .bd-close { --fade: 220px; margin-top: 32px; padding: calc(64px + var(--fade)) 0 40px; }
   .bd-ideas { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 36px; }
   .bd-contact { margin-top: 64px; }
+  .bd-contact-line { flex-direction: column; gap: 0; }
+  .bd-contact-line a { display: inline-block; padding: 10px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

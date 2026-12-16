@@ -9,11 +9,11 @@ export default function SplitBar({ players, team, selected, onSelect }) {
   const pick = players.find((p) => p.id === selected) ?? players[0];
   const slices = players.filter((p) => p.share > 0);
 
-  // A label sits on a slice only when it fits: value on top, last name under it.
-  const fits = (p) => {
-    const chars = Math.max(pct(p.share).length * 1.15, lastName(p.name).length * 0.85);
-    return p.share * width >= chars * 9 + 14;
-  };
+  // A label sits on a slice only when it fits: value on top, last name under it. Phones
+  // use smaller label type, so narrower slices still get their value (and a name if it fits).
+  const narrow = width < 600;
+  const fitsValue = (p) => p.share * width >= pct(p.share).length * (narrow ? 8.8 : 10.4) + (narrow ? 4 : 14);
+  const fitsName = (p) => p.share * width >= lastName(p.name).length * (narrow ? 6.6 : 7.7) + (narrow ? 6 : 14);
 
   return (
     <div className="sb">
@@ -21,7 +21,9 @@ export default function SplitBar({ players, team, selected, onSelect }) {
         <div className="sb-labels" aria-hidden>
           {slices.map((p) => (
             <span key={p.id} className={`sb-label${p.id === pick.id ? " is-on" : ""}`} style={{ width: `${p.share * 100}%` }}>
-              {fits(p) && (<><b className="num">{pct(p.share)}</b><em>{lastName(p.name)}</em></>)}
+              {fitsValue(p) && <b className="num">{pct(p.share)}</b>}
+              {/* An empty name line keeps every value on the same baseline. */}
+              {fitsValue(p) && <em>{fitsName(p) ? lastName(p.name) : " "}</em>}
             </span>
           ))}
         </div>
