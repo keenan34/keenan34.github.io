@@ -14,7 +14,6 @@ export default function App() {
   const [error, setError] = useState(false);
   const [league, setLeague] = useState(readLeague);
   const [selected, setSelected] = useState(null);
-  const [raw, setRaw] = useState("");
 
   useEffect(() => {
     fetch(DATA_URL)
@@ -36,7 +35,6 @@ export default function App() {
   const team = lg.teams.find((t) => t.id === data.depaul);
   const ours = lg.players.filter((p) => p.team_id === data.depaul).sort((a, b) => b.share - a.share);
   const top3Share = ours.slice(0, 3).reduce((s, p) => s + p.share, 0);
-  const pool = Number(raw.replace(/[^0-9]/g, "")) || 0;
   const who = LEAGUES[league].toLowerCase();
   const rotation = lg.players.filter((p) => p.rotation).length;
 
@@ -59,28 +57,12 @@ export default function App() {
             DePaul {who} basketball <span className="num">{team.wins}–{team.losses}</span> · every box score through {dateLabel(data.asOf)}
           </p>
           <h1>Three players produce {pct(top3Share, 0)} of DePaul's {"box‑score"} production.</h1>
-          <div className="bd-lede">
-            <p>
-              Each slice is one player's share of everything the team has put in the box score
-              this season. The thin bar under it is the same players' share of minutes.
-            </p>
-            <label className="bd-pool">
-              Split a pool of
-              <span className="bd-pool-field">
-                <span aria-hidden>$</span>
-                <input
-                  inputMode="numeric"
-                  placeholder="any amount"
-                  aria-label="Pool amount in dollars"
-                  value={pool ? pool.toLocaleString("en-US") : ""}
-                  onChange={(e) => setRaw(e.target.value)}
-                />
-              </span>
-              the same way.
-            </label>
-          </div>
+          <p className="bd-lede">
+            Each slice is one player's share of everything the team has put in the box score
+            this season. The thin bar under it is the same players' share of minutes.
+          </p>
 
-          <SplitBar key={league} players={ours} team={team} pool={pool} selected={selected} onSelect={setSelected} />
+          <SplitBar key={league} players={ours} team={team} selected={selected} onSelect={setSelected} />
         </div>
       </header>
 

@@ -115,22 +115,7 @@ button, input { font: inherit; color: inherit; }
   letter-spacing: -0.025em;
 }
 
-.bd-lede {
-  display: grid; grid-template-columns: minmax(0, 34rem) auto; justify-content: space-between; align-items: end;
-  gap: 24px 48px; margin: 28px 0 64px; color: var(--on-dark-2); font-size: 1.08rem;
-}
-.bd-pool { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; color: var(--on-dark); font-size: 1.15rem; }
-.bd-pool-field {
-  display: inline-flex; align-items: baseline; gap: 2px;
-  border-bottom: 2px solid var(--on-dark-3); padding: 0 2px 2px;
-  font-family: var(--figures); font-stretch: 92%; font-weight: 600; font-size: 1.3rem;
-}
-.bd-pool-field:focus-within { border-bottom-color: var(--on-dark); }
-.bd-pool-field input {
-  width: 8.5ch; border: 0; outline: 0; padding: 0; background: none; color: var(--on-dark);
-  font-variant-numeric: tabular-nums;
-}
-.bd-pool-field input::placeholder { color: var(--on-dark-3); font-weight: 400; font-family: var(--words); font-size: 1.1rem; }
+.bd-lede { max-width: 34rem; margin: 28px 0 64px; color: var(--on-dark-2); font-size: 1.08rem; }
 
 /* The split bar */
 .sb-labels { display: flex; height: 58px; align-items: flex-end; }
@@ -326,7 +311,7 @@ button, input { font: inherit; color: inherit; }
   .bd-hero { --fade: 200px; padding: 18px 0 calc(40px + var(--fade)); }
   .bd-top { margin-bottom: 40px; }
   .bd-toggle { gap: 18px; }
-  .bd-lede { grid-template-columns: minmax(0, 1fr); margin: 20px 0 36px; }
+  .bd-lede { margin: 20px 0 36px; }
   .sb-labels { height: 50px; }
   .sb-label b { font-size: 1.1rem; }
   .sb-label em { font-size: 0.78rem; }
