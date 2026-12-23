@@ -32,3 +32,28 @@ export function ribbon(start, end, inner, outer, height, depth) {
   geometry.translate(0, height - depth, 0);
   return geometry;
 }
+
+// Footprints [x, z, width, depth, height] leave sight lines between the two landmark
+// towers and the station.
+export const blocks = [
+  [-6.8,-2.2,1.5,1.7,3.5], [-6.2,-5.1,1.8,1.6,5.1],
+  [-4.2,-5.8,1.6,1.45,4.3], [0.9,-5.8,1.45,1.4,6.4],
+  [1.2,-2.5,1.35,1.5,3.2], [3.1,-3.4,1.4,1.6,4.8],
+  [6.4,-3.4,1.45,1.65,3.3], [6.7,0,1.5,1.7,2.6],
+];
+
+export const treeSites = [
+  ...[-7,-5.9,-3.6,2.2,4.4,6.6,7.5].map((x) => [x, farBank(x) - 0.55]),
+  ...[-1.9,0,1.3,5.8,7.3].map((x) => [x, nearBank(x) + 0.65]),
+];
+
+// Paper lanterns hang on wires strung from lamp post to lamp post along both banks.
+export const wires = [[0, 1], [1, 2], [3, 4]].map(([a, b]) => {
+  const [ax, az] = lamps[a], [bx, bz] = lamps[b];
+  const span = Math.hypot(bx - ax, bz - az);
+  return { span, at: (t) => [ax + (bx - ax) * t, 2.3 - 0.09 * span * 4 * t * (1 - t) * 0.9, az + (bz - az) * t] };
+});
+export const lanterns = wires.flatMap(({ span, at }) => {
+  const n = Math.round(span / 0.62);
+  return Array.from({ length: n - 1 }, (_, i) => at((i + 1) / n));
+});

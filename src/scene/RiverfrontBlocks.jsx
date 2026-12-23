@@ -1,65 +1,123 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import * as THREE from "three";
 import RiverwalkTrees from "./RiverwalkTrees.jsx";
+import { blocks } from "./riverfront.js";
+import { finish } from "./finish.js";
 
-// Footprints leave sight lines between the two landmark towers and the station.
-const blocks = [
-  [-6.8,-2.2,1.5,1.7,3.5], [-6.2,-5.1,1.8,1.6,5.1],
-  [-4.2,-5.8,1.6,1.45,4.3], [0.9,-5.8,1.45,1.4,6.4],
-  [1.2,-2.5,1.35,1.5,3.2], [3.1,-3.4,1.4,1.6,4.8],
-  [6.4,-3.4,1.45,1.65,3.3], [6.7,0,1.5,1.7,2.6],
-];
-function facade(index, floors) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 96;
-  canvas.height = floors * 14;
-  const ctx = canvas.getContext("2d");
-  const stone = ["#a49a81", "#746f65", "#8c8d83", "#717d79"][index % 4];
-  ctx.fillStyle = stone;
-  ctx.fillRect(0,0,96,canvas.height);
-  for (let floor = 0; floor < floors; floor++) {
-    ctx.fillStyle = "#514e49";
-    ctx.fillRect(0,floor*14,96,2);
-    for (let bay = 0; bay < 6; bay++) {
-      const lit = (Math.sin(index * 80 + floor * 58.5 + bay * 19.2) * 43758.54 % 1) > 0.3;
-      ctx.fillStyle = lit ? "#ffd897" : "#263740";
-      ctx.fillRect(bay*16+4, floor*14+4, 9, 8);
-      ctx.fillStyle = stone;
-      ctx.fillRect(bay*16+8, floor*14+4, 1, 8);
+// The side-street buildings come from a small shape grammar. Every lot starts as one box,
+// and rules keep splitting it (lot → base + shaft, shaft → tier + setback, top → crown)
+// until only simple parts are left. All the parts are drawn as instances of one box and
+// one water tank, so eight buildings cost a couple of draw calls.
+const STONE = ["#a49a81", "#8a6f62", "#8f9088", "#77827f", "#b3a78f", "#7f6157"];
+const SOLID = 0, PUNCHED = 1, PIERS = 2, RIBBON = 3, SHOPS = 4;
+
+const rules = {
+  lot(s) {
+    const base = 0.42;
+    return [
+      { ...s, rule: "part", h: base, look: SHOPS, floor: base, bay: 0.36 },
+      { ...s, rule: "band", y: s.y + base, h: 0.05, out: 0.05 },
+      { ...s, rule: "shaft", y: s.y + base, h: s.h - base, tier: 0 },
+    ];
+  },
+  shaft(s, random) {
+    // Tall shafts step back, the way Chicago's 1923 zoning shaped its towers.
+    const steps = s.h > 2.1 && s.tier < 2 && random() < 0.8 - s.tier * 0.35;
+    if (!steps) return [{ ...s, rule: "tier" }, { ...s, rule: "band", y: s.y + s.h, h: 0.09, out: 0.07 }, { ...s, rule: "crown", y: s.y + s.h + 0.09 }];
+    const h = s.h * (0.55 + random() * 0.15), k = 0.76 + random() * 0.08;
+    return [
+      { ...s, rule: "tier", h },
+      { ...s, rule: "band", y: s.y + h, h: 0.07, out: 0.05 },
+      { ...s, rule: "shaft", y: s.y + h, h: s.h - h, w: s.w * k, d: s.d * k, tier: s.tier + 1 },
+    ];
+  },
+  tier(s) {
+    // Solid corner piers frame each run of windows.
+    const p = 0.11, corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+    return [{ ...s, rule: "part" }, ...corners.map(([i, j]) => ({
+      ...s, rule: "part", look: SOLID, x: s.x + i * (s.w - p) / 2, z: s.z + j * (s.d - p) / 2, w: p + 0.035, d: p + 0.035,
+    }))];
+  },
+  band: (s) => [{ ...s, rule: "part", look: SOLID, w: s.w + s.out, d: s.d + s.out }],
+  crown(s, random) {
+    const roof = { ...s, rule: "part", look: SOLID, h: 0.16, w: s.w * 0.55, d: s.d * 0.5, x: s.x - s.w * 0.1 };
+    if (random() < 0.55) return [roof, { ...s, rule: "tank", x: s.x + s.w * 0.28, z: s.z + s.d * 0.22 }];
+    return [roof, { ...roof, y: s.y + 0.16, h: 0.12, w: s.w * 0.3, d: s.d * 0.3 }];
+  },
+};
+
+function derive() {
+  let seed = 5;
+  const random = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const parts = [], tanks = [];
+  blocks.forEach(([x, z, w, d, h], i) => {
+    const todo = [{ rule: "lot", x, y: 0.1, z, w, d, h, seed: i * 17.3, color: STONE[i % STONE.length],
+      look: [PUNCHED, PIERS, PUNCHED, RIBBON][i % 4], bay: 0.2 + random() * 0.06, floor: 0.27 + random() * 0.05 }];
+    while (todo.length) {
+      const s = todo.pop();
+      if (s.rule === "part") parts.push(s);
+      else if (s.rule === "tank") tanks.push(s);
+      else todo.push(...rules[s.rule](s, random));
     }
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  // Keep only occupied windows in the emission map.
-  const glow = document.createElement("canvas");
-  glow.width = canvas.width;
-  glow.height = canvas.height;
-  const g = glow.getContext("2d");
-  g.drawImage(canvas,0,0);
-  const pixels = g.getImageData(0,0,glow.width,glow.height);
-  for (let i = 0; i < pixels.data.length; i += 4) {
-    if (pixels.data[i] !== 255) pixels.data.fill(0,i,i+3);
-  }
-  g.putImageData(pixels,0,0);
-  const emission = new THREE.CanvasTexture(glow);
-  emission.colorSpace = THREE.SRGBColorSpace;
-  return [texture, emission];
+  });
+  return { parts, tanks };
 }
 
-function Building({ block, index, night }) {
-  const [x,z,w,d,h] = block;
-  const [map, emission] = useMemo(() => facade(index, Math.round(h * 3)), [index,h]);
-  return <group position={[x,0.1,z]}>
-    <mesh position={[0,h/2,0]} castShadow receiveShadow>
-      <boxGeometry args={[w,h,d]} />
-      <meshStandardMaterial map={map} emissiveMap={emission} emissive="#ffd49a" emissiveIntensity={night*1.8} />
-    </mesh>
-    <mesh position={[0,h,0]}><boxGeometry args={[w+0.08,0.14,d+0.08]} /><meshStandardMaterial color="#b0a792" /></mesh>
-    <mesh position={[0,h+0.16,0]}><boxGeometry args={[w*0.68,0.22,d*0.67]} /><meshStandardMaterial color="#817d72" /></mesh>
-  </group>;
+// Stone, glass and lit rooms, worked out per pixel from each part's real size.
+const facade = () => finish(new THREE.MeshStandardMaterial({ roughness: 0.88 }), "facade", {
+  vertexHead: "attribute vec4 look; varying vec4 vLook; varying vec3 vBox, vSize, vSide;",
+  vertex: `
+    vSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+    vBox = position * vSize; vSide = normal; vLook = look;`,
+  head: "varying vec4 vLook; varying vec3 vBox, vSize, vSide;",
+  map_fragment: `
+    vec2 kWall = abs(vSide.x) > .5 ? vec2(vBox.z, vSize.z) : vec2(vBox.x, vSize.x);
+    vec2 kCount = max(vec2(1.), floor(vec2(kWall.y / vLook.y, vSize.y / vLook.z) + .5));
+    vec2 kUv = vec2(kWall.x / kWall.y + .5, vBox.y / vSize.y + .5) * kCount;
+    vec2 kCell = fract(kUv), kId = floor(kUv), kAa = min(fwidth(kUv), vec2(.45));
+    vec2 kHalf = vLook.w < 1.5 ? vec2(.29, .33) : vLook.w < 2.5 ? vec2(.31, .43) : vLook.w < 3.5 ? vec2(.46, .27) : vec2(.42, .36);
+    vec2 kIn = 1. - smoothstep(kHalf - kAa * .6, kHalf + kAa * .6, abs(kCell - .5));
+    float kGlass = kIn.x * kIn.y * step(.5, vLook.w) * step(abs(vSide.y), .5);
+    float kRoom = kHash(kId + floor(vLook.x) + vSide.xz * 7. + floor(kWorld.y * .01));
+    float kGrain = kNoise(vec2(kWall.x, vBox.y) * 22. + vLook.x), kStain = kNoise(vec2(kWall.x * 5. + vLook.x, kWorld.y * .9));
+    diffuseColor.rgb *= .8 + .2 * kGrain + .18 * kStain;
+    // The head and jamb of each opening shade the glass set back behind them.
+    float kReveal = smoothstep(kHalf.y, kHalf.y - .2, kCell.y - .5) * smoothstep(-kHalf.x, -kHalf.x + .14, kCell.x - .5);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .08, .1) * (.5 + .5 * kReveal), kGlass);`,
+  roughnessmap_fragment: "roughnessFactor = mix(roughnessFactor - .15 * kGrain, .14, kGlass);",
+  metalnessmap_fragment: "metalnessFactor = mix(0., .55, kGlass);",
+  normal_fragment_maps: "normal = kBump(normal, .004 * kGrain * (1. - kGlass) - .014 * kGlass);",
+  emissivemap_fragment: `
+    float kLit = vLook.w > 3.5 ? 1. : step(.36, kRoom);
+    vec3 kLamp = mix(vec3(1., .42, .12), vec3(1., .68, .34), fract(kRoom * 7.3));
+    totalEmissiveRadiance += kLamp * kGlass * kLit * (.35 + .65 * kReveal) * (.55 + .6 * fract(kRoom * 13.7)) * (.04 + .95 * uNight);`,
+  aomap_fragment: `
+    float kOpen = mix(.42, 1., smoothstep(.05, 1.5, kWorld.y));
+    reflectedLight.indirectDiffuse *= kOpen;
+    reflectedLight.directDiffuse *= mix(1., kOpen, .3);`,
+});
+
+// A rooftop wooden water tank: barrel, cone and legs in one outline.
+const tankGeometry = () => new THREE.LatheGeometry(
+  [[0, 0.44], [0.15, 0.33], [0.13, 0.33], [0.13, 0.1], [0.03, 0.1], [0.03, 0]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 10);
+
+function build() {
+  const { parts, tanks } = derive();
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  geometry.setAttribute("look", new THREE.InstancedBufferAttribute(new Float32Array(parts.flatMap((s) => [s.seed, s.bay, s.floor, s.look])), 4));
+  const walls = new THREE.InstancedMesh(geometry, facade(), parts.length);
+  const barrels = new THREE.InstancedMesh(tankGeometry(), new THREE.MeshStandardMaterial({ color: "#6d5644", roughness: 0.95 }), tanks.length);
+  const m = new THREE.Matrix4(), c = new THREE.Color();
+  parts.forEach((s, i) => {
+    walls.setMatrixAt(i, m.makeScale(s.w, s.h, s.d).setPosition(s.x, s.y + s.h / 2, s.z));
+    walls.setColorAt(i, c.set(s.color).multiplyScalar(s.look === SOLID ? 1.12 : 1));
+  });
+  tanks.forEach((s, i) => barrels.setMatrixAt(i, m.makeTranslation(s.x, s.y, s.z)));
+  for (const mesh of [walls, barrels]) { mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); }
+  return [walls, barrels];
 }
 
-export default function RiverfrontBlocks({ night }) {
-  return <>{blocks.map((block,index) => <Building key={index} block={block} index={index} night={night} />)}<RiverwalkTrees /></>;
+export default function RiverfrontBlocks() {
+  const [walls, tanks] = useMemo(build, []);
+  return <><primitive object={walls} /><primitive object={tanks} /><RiverwalkTrees /></>;
 }

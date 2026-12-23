@@ -11,6 +11,8 @@ import DistantSkyline from "./DistantSkyline.jsx";
 
 import { useTimeOfDay } from "./timeOfDay.js";
 import { perf } from "./perf.js";
+import { nightU } from "./finish.js";
+import SunShafts from "./SunShafts.jsx";
 
 // ?perf&noshadows turns shadows off, to measure what they cost a slow-compiling browser.
 const noShadowTest = new URLSearchParams(location.search).has("noshadows");
@@ -20,9 +22,9 @@ import * as THREE from "three";
 
 // Light rigs for the three looks; the scene blends day → dusk → night.
 const RIGS = {
-  day:   { sky: "#e3eaf3", ground: "#70757e", hemi: 1.9, amb: 0.5,  sun: "#fff6ea", sunI: 2.3, sunPos: [-10, 16, 8], rim: "#d6e6ff", rimI: 0.6 },
-  dusk:  { sky: "#8a9db9", ground: "#3c2232", hemi: 1.3, amb: 0.3,  sun: "#ff8a4a", sunI: 3.0, sunPos: [-16, 6, 6],  rim: "#a5c8da", rimI: 0.9 },
-  night: { sky: "#6b7bb5", ground: "#2a1830", hemi: 0.48, amb: 0.09, sun: "#ff9a5a", sunI: 0.85, sunPos: [-14, 10, 6], rim: "#9fc8dc", rimI: 0.8 },
+  day:   { sky: "#e3eaf3", ground: "#70757e", hemi: 1.45, amb: 0.3, sun: "#fff1dc", sunI: 4.4, sunPos: [-10, 16, 8], rim: "#d6e6ff", rimI: 0.6 },
+  dusk:  { sky: "#8a9db9", ground: "#3c2232", hemi: 1.05, amb: 0.2, sun: "#ff8a4a", sunI: 4.6, sunPos: [-16, 6, 6],  rim: "#a5c8da", rimI: 0.9 },
+  night: { sky: "#6b7bb5", ground: "#2a1830", hemi: 0.48, amb: 0.09, sun: "#ff9a5a", sunI: 1.0, sunPos: [-14, 10, 6], rim: "#9fc8dc", rimI: 0.8 },
 };
 const c = new THREE.Color();
 function rig(night) {
@@ -116,6 +118,7 @@ function useArrival(stage, ready, onReveal, onArrived) {
 export default function Scene({ view, onOpen, onClose, paused, onReveal, onArrived }) {
   const night = useTimeOfDay();
   const L = rig(night);
+  nightU.value = night;
   // Nothing renders until the shaders are ready; then the scene fades in.
   const [ready, setReady] = useState(false);
   const stage = useRef();
@@ -138,7 +141,9 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
     <div ref={stage} className="absolute inset-0" style={{ opacity: 0 }}>
     <Canvas
       // Orthographic from the first frame, so the camera controls bind to this camera.
-      shadows={!mobile && parallelCompile && !noShadowTest}
+      // Name the shadow type three supports. The default asks for a retired one, and three
+      // then swaps it on the first frame and recompiles every shader.
+      shadows={!mobile && parallelCompile && !noShadowTest && "percentage"}
       orthographic
       camera={{ position: [20, 18, 20], zoom: 35, near: 0.1, far: 400 }}
       onPointerDown={(e) => (down.current = [e.clientX, e.clientY])}
@@ -148,7 +153,7 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
       dpr={sharp ? [1, maxDpr] : 1}
       frameloop={!ready ? "never" : paused ? "demand" : "always"}
       onCreated={(state) => precompile(state).then(() => setReady(true))}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ toneMapping: THREE.CustomToneMapping, antialias: true, alpha: true, powerPreference: "high-performance" }}
       role="img"
       aria-label="A 3D model of the Chicago riverfront. The Explore buttons open its landmarks."
     >
@@ -158,7 +163,7 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
       {/* Dusk: cool sky fill, warm low sun from one side, cyan rim from the other. */}
       <hemisphereLight key={L.sky + L.ground} args={[L.sky, L.ground, L.hemi]} />
       <ambientLight intensity={L.amb} />
-      <directionalLight castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-normalBias={0.035} position={L.sunPos} intensity={L.sunI} color={L.sun} />
+      <directionalLight castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-normalBias={0.09} shadow-radius={4} position={L.sunPos} intensity={L.sunI} color={L.sun} />
       <directionalLight position={[10, 8, -12]} intensity={L.rimI} color={L.rim} />
 
       {/* Reflections for the chrome Bean, built from light panels so nothing is fetched. */}
@@ -172,7 +177,7 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
 
       <group>
           <Island paused={paused} night={night} />
-          <RiverfrontBlocks night={night} />
+          <RiverfrontBlocks />
           <Tower onOpen={() => onOpen("meet")} />
           <ParkProps />
           <ChicagoProps paused={paused} onAbout={() => onOpen("about")} />
@@ -180,6 +185,7 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
           <LTrain paused={paused} docked={view === "projects"} onOpen={() => onOpen("projects")} />
       </group>
 
+      <SunShafts night={night} sunPos={L.sunPos} color={L.sun} paused={paused} />
       <CityGrid paused={paused} />
       <DistantSkyline />
       <Weather paused={paused} />
@@ -187,6 +193,8 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
       <FrameTimer />
 
     </Canvas>
+    {/* Lens falloff: the corners dim a little so the block holds the eye. */}
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 95% at 50% 48%, transparent 55%, rgb(4 8 16 / .34) 100%)" }} />
     </div>
   );
 }

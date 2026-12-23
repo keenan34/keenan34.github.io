@@ -1,18 +1,17 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import * as THREE from "three";
 import River from "./River.jsx";
 import RiverBridge from "./RiverBridge.jsx";
 import Streetlamp from "./Streetlamp.jsx";
 import RiverEntrance from "./RiverEntrance.jsx";
+import Lanterns from "./Lanterns.jsx";
+import { ground } from "./finish.js";
 import { channel, farBank, halfWidth, lamps, nearBank, ribbon } from "./riverfront.js";
 
 function Stone({ start, end, inner, outer, height, depth, color }) {
   const geometry = useMemo(() => ribbon(start, end, inner, outer, height, depth),
     [start, end, inner, outer, height, depth]);
-  return <mesh geometry={geometry} receiveShadow>
-    <meshStandardMaterial attach="material-0" color={color} roughness={0.9} />
-    <meshStandardMaterial attach="material-1" color={color} roughness={0.94} />
-  </mesh>;
+  return <mesh geometry={geometry} material={ground(color)} receiveShadow />;
 }
 
 const lowerStep = x => farBank(x) + 0.42;
@@ -49,6 +48,7 @@ export default function Island({ paused, night }) {
       <group position={[-0.9, -0.06, channel(-0.9)]} scale={[1.12, 1.3, halfWidth(-0.9) / 0.83]}>
         <RiverBridge />
       </group>
+      <Lanterns />
       {lamps.map(([x, z]) => <Streetlamp key={x} position={[x, 0.13, z]} />)}
     </group>
   );

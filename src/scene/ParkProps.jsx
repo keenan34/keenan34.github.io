@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { farBank, nearBank, ribbon } from "./riverfront.js";
+import { ground } from "./finish.js";
 import { sky } from "./timeOfDay.js";
 
 // Millennium Park and Michigan Avenue details that fill the block's open ground:
@@ -11,10 +12,7 @@ const GRASS = "#3b5a35";
 
 function Strip({ start, end, inner, outer, y, color }) {
   const geometry = useMemo(() => ribbon(start, end, inner, outer, y, 0.03), [start, end, inner, outer, y]);
-  return <mesh geometry={geometry} receiveShadow>
-    <meshStandardMaterial attach="material-0" color={color} roughness={1} />
-    <meshStandardMaterial attach="material-1" color={color} roughness={1} />
-  </mesh>;
+  return <mesh geometry={geometry} material={ground(color, "grass")} receiveShadow />;
 }
 
 // Two glass-block towers facing each other across a shallow black-granite pool.
