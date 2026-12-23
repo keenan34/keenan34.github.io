@@ -5,7 +5,7 @@ import { person } from "../data/portfolioData.js";
 import { DRAWER_WIDTH } from "./Drawer.jsx";
 
 // Compact transit-sign controls sit beside the editorial title.
-const plate = "bg-sign text-sign-ink rounded-[var(--radius-ui)] border border-edge";
+const plate = "sign-panel bg-sign text-sign-ink";
 
 // index.html paints the name before any script runs and starts its rise-in animation.
 // React then replaces that markup, which would restart the animation; offsetting the
@@ -40,14 +40,13 @@ export default function Hud({ paused, onTogglePause, section, onBack, night, pha
       <button
         type="button"
         onClick={onTogglePause}
-        className={`absolute right-4 top-4 grid h-10 w-10 font-sign place-items-center transition-colors hover:text-white sm:right-6 sm:top-6 ${plate}`}
+        className={`absolute right-4 top-4 grid h-11 w-11 place-items-center transition-colors hover:bg-sign-ink hover:text-sign sm:right-6 sm:top-6 ${plate}`}
         aria-label={paused ? "Play animation" : "Pause animation"}
         title={paused ? "Play animation" : "Pause animation"}
       >
         {paused ? <Play size={16} /> : <Pause size={16} />}
       </button>
 
-      {!section && <a href="#meet" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-sign focus:text-sign-ink">Meet with Keenan</a>}
       <p className="river-hint" data-show={!!hint && !section} data-busy={phase === "loading"} aria-live="polite">
         <span>{lastHint.current}</span>
       </p>
@@ -57,7 +56,7 @@ export default function Hud({ paused, onTogglePause, section, onBack, night, pha
           <motion.button
             type="button"
             onClick={onBack}
-            className={`fixed bottom-6 z-30 hidden -translate-x-1/2 items-center gap-2 px-4 py-2.5 font-sign text-sm font-semibold transition-colors hover:bg-sign-ink hover:text-sign sm:inline-flex ${plate}`}
+            className={`fixed bottom-6 z-30 hidden -translate-x-1/2 min-h-11 items-center gap-2 px-4 font-sign text-sm font-semibold transition-colors hover:bg-sign-ink hover:text-sign sm:inline-flex ${plate}`}
             style={{ left: backLeft }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}

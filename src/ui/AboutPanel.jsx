@@ -1,76 +1,69 @@
-import { ExternalLink, FileText, Mail } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 import { person, links, experience, education, skills } from "../data/portfolioData.js";
 
 function Heading({ children }) {
-  return <h3 className="mb-3 text-lg text-ink">{children}</h3>;
+  return <h3 className="mb-4 text-2xl leading-tight text-sign-ink">{children}</h3>;
 }
 
-export default function AboutPanel() {
-  const actions = [
-    [links.resume, "Résumé", FileText, true],
-    [links.github, "GitHub", ExternalLink],
-    [links.linkedin, "LinkedIn", ExternalLink],
-    [`mailto:${links.email}`, "Email", Mail],
-  ];
-
+// `Name` is the tag for Keenan's name: the plain page has no other main heading.
+export default function AboutPanel({ Name = "p" }) {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col items-center text-center">
+    <div className="px-5 pb-8 text-pretty sm:px-7">
+      <div className="flex items-end gap-5 sm:gap-6">
         <img src={person.photo} alt={person.photoAlt} width="360" height="450"
-          className="h-24 w-24 rounded-[var(--radius-ui)] object-cover object-top grayscale" />
-        <p className="mt-3 text-xl leading-tight text-ink sm:text-2xl">{person.name}</p>
-        <p className="text-sm text-mist">{person.role} · {person.city}</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        {actions.map(([href, label, Icon, primary]) => (
-          <a key={label} href={href} target="_blank" rel="noopener"
-            className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-ui)] px-3 py-2.5 text-sm transition-colors ${
-              primary ? "bg-sign-ink text-sign hover:bg-white" : "border border-edge text-ink hover:border-mist"
-            }`}>
-            <Icon size={16} aria-hidden="true" /> {label}
+          className="aspect-[4/5] h-auto w-28 shrink-0 object-cover object-top grayscale sm:w-44" />
+        <div className="min-w-0">
+          <Name className="text-2xl leading-tight text-sign-ink sm:text-[1.75rem]">{person.name}</Name>
+          <p className="mt-1 text-[0.95rem] leading-snug text-mist sm:text-base">{person.role} in {person.city}</p>
+          <a href={links.resume} target="_blank" rel="noopener" className="sign-button mt-4">
+            <FileText size={18} aria-hidden="true" /> Résumé
           </a>
-        ))}
+        </div>
       </div>
+      <p className="mt-3 flex flex-wrap gap-x-6">
+        <a href={links.github} target="_blank" rel="noopener" className="sign-link"><span>GitHub</span> <ExternalLink size={14} aria-hidden="true" /></a>
+        <a href={links.linkedin} target="_blank" rel="noopener" className="sign-link"><span>LinkedIn</span> <ExternalLink size={14} aria-hidden="true" /></a>
+        <a href={`mailto:${links.email}`} className="sign-link"><span>Email</span></a>
+      </p>
 
-      <div className="space-y-3 text-[0.95rem] leading-relaxed text-mist">
-        <p className="text-ink">{person.pitch}</p>
+      <div className="mt-4 space-y-4 leading-relaxed text-mist">
+        <p className="text-[1.05rem] text-ink">{person.pitch}</p>
         {person.about.map((t) => <p key={t}>{t}</p>)}
       </div>
 
-      <section>
+      <section className="mt-12">
         <Heading>Experience</Heading>
-        <div className="space-y-5">
+        <div className="space-y-8">
           {experience.map((e) => (
             <div key={e.org}>
-              <p className=" text-ink">{e.org}</p>
-              <p className="text-sm text-mist">{e.title} · {e.when}</p>
-              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-mist">
-                {e.points.map((pt) => <li key={pt}>{pt}</li>)}
-              </ul>
+              <p className="text-lg leading-tight text-ink">{e.org}</p>
+              <p className="mt-1 text-[0.95rem] text-mist">{e.title}, {e.when}</p>
+              <div className="mt-3 space-y-3 text-[0.95rem] leading-relaxed text-mist">
+                {e.points.map((pt) => <p key={pt}>{pt}</p>)}
+              </div>
             </div>
           ))}
           <div>
-            <p className=" text-ink">{education.org}</p>
-            <p className="text-sm text-mist">{education.title} · {education.when}</p>
-            <p className="mt-2 text-sm text-mist">{education.note}</p>
+            <p className="text-lg leading-tight text-ink">{education.org}</p>
+            <p className="mt-1 text-[0.95rem] text-mist">{education.title}, {education.when}</p>
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-mist">{education.note}</p>
           </div>
         </div>
       </section>
 
-      <section>
+      <section className="mt-12">
         <Heading>Tools</Heading>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <dl className="space-y-3 text-[0.95rem] leading-relaxed">
           {skills.map((s) => (
-            <div key={s.group}>
-              <dt className="text-sm text-ink">{s.group}</dt>
-              <dd className="mt-1 text-sm leading-snug text-mist">{s.items}</dd>
+            <div key={s.group} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+              <dt className="text-ink">{s.group}</dt>
+              <dd className="text-mist">{s.items}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <p className="text-center text-sm text-mist">{person.openTo}</p>
+      <p className="mt-10 text-ink">{person.openTo}</p>
     </div>
   );
 }

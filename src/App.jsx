@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import Hud from "./ui/Hud.jsx";
 import Drawer from "./ui/Drawer.jsx";
 import ProjectsPanel from "./ui/ProjectsPanel.jsx";
@@ -21,8 +21,8 @@ const bare = new URLSearchParams(location.search).has("bare");
 
 // Projects opens on the left (camera frames the station on the right), About on the right.
 const PANELS = {
-  meet: { title: "Meet with Keenan", side: "right", Body: MeetingPanel },
-  projects: { title: "Projects", side: "left", Body: ProjectsPanel },
+  meet: { title: "Meet with Keenan", side: "right", fit: true, Body: MeetingPanel },
+  projects: { title: "Projects", side: "left", fit: true, Body: ProjectsPanel },
   about: { title: "About", side: "right", Body: AboutPanel },
 };
 
@@ -50,10 +50,11 @@ export default function App() {
     if (location.hash !== want) history.replaceState(null, "", want || location.pathname + location.search);
   }, [open]);
 
-  if (!hasWebGL) return <PlainPortfolio />;
+  if (!hasWebGL) return <MotionConfig reducedMotion="user"><PlainPortfolio /></MotionConfig>;
 
   const panel = open && PANELS[open];
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative h-full w-full">
       <Sky night={night} />
       <Suspense fallback={null}>
@@ -70,11 +71,12 @@ export default function App() {
       />}
       <AnimatePresence>
         {panel && (
-          <Drawer key={open} title={panel.title} side={panel.side} onClose={() => setOpen(null)}>
+          <Drawer key={open} title={panel.title} side={panel.side} fit={panel.fit} onClose={() => setOpen(null)}>
             <panel.Body onOpen={setOpen} />
           </Drawer>
         )}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

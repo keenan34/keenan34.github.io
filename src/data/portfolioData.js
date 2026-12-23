@@ -28,6 +28,7 @@ export const links = {
 export const projects = [
   {
     name: "Will It Translate",
+    summary: "Projects how Triple-A hitters will hit in MLB",
     pitch: "A Bayesian model of how Triple-A hitting skills carry over to MLB, tested on 2025 and 2026 call-ups and applied to every 2026 Triple-A hitter. Pick a team and see its hitters' projected 2027 MLB skills.",
     links: [
       { label: "Pick your team", href: "/will-it-translate/teams/" },
@@ -43,6 +44,7 @@ export const projects = [
   },
   {
     name: "AI Job Agent",
+    summary: "Ranks openings from about 490 company boards",
     pitch: "A personalized job search tool that ranks openings across roughly 490 company boards and helps members apply.",
     links: [{ label: "Platform showcase", href: "https://github.com/keenan34/multi-app-platform" }],
     points: ["Retrieves listings from Greenhouse, Lever, Ashby and Workday, then ranks matches with Voyage embeddings and Claude.", "Drafts application answers and fills forms locally through Playwright or a browser extension. Members review before submitting."],
@@ -50,6 +52,7 @@ export const projects = [
   },
   {
     name: "BlitzWatch",
+    summary: "Predicts NFL blitzes before the snap",
     pitch: "Predicts whether an NFL defense will blitz, using only what's known before the snap.",
     links: [{ label: "Source", href: "https://github.com/keenan34/BlitzWatch" }],
     points: [
@@ -61,6 +64,7 @@ export const projects = [
   },
   {
     name: "Multi-App Social Platform",
+    summary: "Nine apps behind one login for my friend group",
     pitch:
       "A members-only platform for my friend group that I designed, built and run myself: one login, one Go server and one PostgreSQL database behind nine apps, with 45 member accounts.",
     links: [{ label: "Source (public showcase)", href: "https://github.com/keenan34/multi-app-platform" }],
@@ -81,6 +85,7 @@ export const projects = [
   },
   {
     name: "Ripple",
+    summary: "Change one moment in sports history",
     pitch: "Alternate sports history: change one moment and see how the seasons after it play out.",
     links: [{ label: "playripple.app", href: "https://playripple.app" }],
     points: [
@@ -91,6 +96,7 @@ export const projects = [
   },
   {
     name: "IFNBL league platform",
+    summary: "Standings and stats for a rec basketball league",
     pitch: "The site for a rec basketball league: standings, schedules and player stats across three seasons.",
     links: [
       { label: "ifnbl.com", href: "https://ifnbl.com" },
@@ -130,7 +136,7 @@ export const skills = [
   { group: "Languages", items: "TypeScript, JavaScript, Python, Go, Java, SQL, C/C++, Bash" },
   { group: "Front end", items: "React, Next.js, Tailwind, Three.js, D3.js, HTML/CSS" },
   { group: "Back end", items: "Node.js, Express, Go, REST APIs, JWT auth, Socket.IO" },
-  { group: "Data", items: "PostgreSQL, MySQL, MongoDB, Supabase, DuckDB, dbt, Pandas, NumPy, Polars" },
+  { group: "Data", items: "PostgreSQL, MySQL, MongoDB, Supabase, Pandas, NumPy, Polars" },
   { group: "Modeling", items: "Bayesian hierarchical models (PyMC), LightGBM, time-ordered validation, simulation studies" },
   { group: "Cloud", items: "AWS (EC2, S3, RDS), GCP (Cloud Run, Cloud SQL, Cloud Scheduler), Docker, CI/CD, Linux" },
   { group: "AI", items: "LLM integration (Claude API), embeddings and semantic search, AI agents and browser automation (Playwright), in-browser models (WebLLM)" },

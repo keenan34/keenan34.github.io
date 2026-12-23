@@ -6,10 +6,11 @@ import { X } from "lucide-react";
 // (the camera frames the landmark on the other side); on phones it's a bottom sheet
 // and the landmark sits in the top half. There's no backdrop, so the 3D scene stays
 // visible and clickable: Esc, the close button, Back, or clicking empty space close it.
+// `fit` makes a wide-screen drawer only as tall as its content.
 // Focus stays inside while it's open and returns to where it was afterwards.
 export const DRAWER_WIDTH = 520;
 
-export default function Drawer({ title, side = "right", onClose, children }) {
+export default function Drawer({ title, side = "right", fit = false, onClose, children }) {
   const panel = useRef();
   const close = useRef(onClose);
   close.current = onClose;
@@ -48,25 +49,24 @@ export default function Drawer({ title, side = "right", onClose, children }) {
       aria-label={title}
       tabIndex={-1}
       style={wide ? { width: `min(${DRAWER_WIDTH}px, calc(100% - 2rem))` } : undefined}
-      className={`fixed inset-x-0 bottom-0 z-20 flex max-h-[62%] flex-col rounded-t-[var(--radius-ui)] border border-edge bg-surface shadow-2xl shadow-black/60 outline-none sm:inset-x-auto sm:top-4 sm:bottom-4 sm:max-h-none sm:rounded-[var(--radius-ui)] ${placement}`}
+      className={`sign-panel fixed inset-x-0 bottom-0 z-20 flex max-h-[62%] flex-col bg-sign shadow-2xl shadow-black/60 outline-none sm:inset-x-auto sm:top-4 ${fit ? "sm:bottom-auto sm:max-h-[calc(100%-2rem)]" : "sm:bottom-4 sm:max-h-none"} ${placement}`}
       initial={hidden}
       animate={{ x: 0, y: 0, opacity: 1 }}
       exit={hidden}
       transition={{ type: "spring", damping: 32, stiffness: 280, opacity: { duration: 0.25 } }}
     >
-      <div className="flex items-center justify-between gap-4 px-5 py-3 sm:px-6 sm:pt-5 sm:pb-2">
-        <span aria-hidden="true" className="w-8 sm:hidden" />
-        <h2 className="text-center text-lg text-ink">{title}</h2>
+      <div className="flex items-center justify-between gap-4 py-2 pr-2 pl-5 sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-7">
+        <h2 className="text-3xl leading-tight text-sign-ink sm:text-4xl">{title}</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="grid h-9 w-9 place-items-center rounded-[var(--radius-ui)] border border-edge text-mist transition hover:text-ink"
+          className="grid h-11 w-11 shrink-0 place-items-center text-sign-ink transition-colors hover:bg-sign-ink hover:text-sign"
         >
-          <X size={17} />
+          <X size={22} aria-hidden="true" />
         </button>
       </div>
-      <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6">{children}</div>
+      <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">{children}</div>
     </motion.section>
   );
 }

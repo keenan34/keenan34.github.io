@@ -149,7 +149,8 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
       frameloop={!ready ? "never" : paused ? "demand" : "always"}
       onCreated={(state) => precompile(state).then(() => setReady(true))}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      aria-label="An interactive Chicago riverfront. Click the glowing landmarks to explore."
+      role="img"
+      aria-label="A 3D model of the Chicago riverfront. The Explore buttons open its landmarks."
     >
       <CameraRig view={view} />
       <SkyWorld night={night} sunPos={L.sunPos} />
