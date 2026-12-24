@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { farBank, nearBank, lamps, ribbon } from "./riverfront.js";
 import { baked, glsl } from "./finish.js";
@@ -109,6 +109,11 @@ export default function River({ paused, night }) {
     material.current.uniforms.night.value = night;
     if (!paused) material.current.uniforms.time.value += Math.min(dt, 0.06);
   });
-  return <mesh geometry={geometry}><shaderMaterial ref={material} uniforms={uniforms}
-    vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false} /></mesh>;
+  // Trees, lamps and the bridge shade the water. Phones draw no shadows, so they skip it.
+  const shadows = useThree((s) => s.gl.shadowMap.enabled);
+  return <><mesh geometry={geometry}><shaderMaterial ref={material} uniforms={uniforms}
+    vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false} /></mesh>
+    {shadows && <mesh geometry={geometry} position-y={0.004} receiveShadow renderOrder={1}>
+      <shadowMaterial color="#03231d" opacity={0.42 - night * 0.2} depthWrite={false} />
+    </mesh>}</>;
 }

@@ -28,17 +28,41 @@ function useBeanGeometry() {
   }, []);
 }
 
+// The sky the chrome reflects, from straight down to straight up. A flat color leaves
+// polished steel looking like plastic; a dark ground line and a bright horizon give it shape.
+const DAY = [[0, "#4d5358"], [0.44, "#5b6166"], [0.495, "#39424b"], [0.505, "#e6ebec"], [0.56, "#b7cddd"], [0.68, "#86aac8"], [1, "#4f7ca6"]];
+const DUSK = [[0, "#1c1a20"], [0.44, "#2a2429"], [0.495, "#1a1619"], [0.505, "#e08a5c"], [0.58, "#8f6a7c"], [0.72, "#3f4a70"], [1, "#17243a"]];
+const NIGHT = [[0, "#0b0e14"], [0.44, "#11151d"], [0.495, "#0a0d13"], [0.505, "#8a6548"], [0.6, "#2c3a55"], [1, "#0a1122"]];
+function skyTexture(night) {
+  const [from, to, mix] = night < 0.5 ? [DAY, DUSK, night * 2] : [DUSK, NIGHT, night * 2 - 1];
+  const H = 128, data = new Uint8Array(H * 4), a = new THREE.Color(), b = new THREE.Color();
+  const at = (stops, t, out) => {
+    const i = Math.max(1, stops.findIndex(([s]) => s >= t)), [s0, c0] = stops[i - 1], [s1, c1] = stops[i];
+    return out.set(c0).lerp(b.clone().set(c1), (t - s0) / (s1 - s0));
+  };
+  for (let j = 0; j < H; j++) {
+    const t = j / (H - 1);
+    const c = at(from, t, a).clone().lerp(at(to, t, a), mix).convertLinearToSRGB();
+    data.set([c.r * 255, c.g * 255, c.b * 255, 255], j * 4);
+  }
+  const texture = new THREE.DataTexture(data, 1, H);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export default function Bean({ onOpen, night }) {
   const geometry = useBeanGeometry();
-  const reflectionSky = useMemo(() => new THREE.Color(), []);
-  reflectionSky.setRGB(0.6 - night * 0.43, 0.74 - night * 0.51, 0.84 - night * 0.48);
+  const reflectionSky = useMemo(() => skyTexture(night), [night]);
   // Live reflections redraw the whole city into a cube map, which needs a second copy of
   // every shader. Browsers that can't compile shaders in the background (Firefox) stall
   // on that for seconds, so there the Bean reflects the scene's studio lighting instead.
   const live = useThree((s) => s.gl.extensions.has("KHR_parallel_shader_compile"));
   const chrome = (reflection) => (
     <mesh geometry={geometry} castShadow position={live ? undefined : [0, 0.74, 0]}>
-      <meshStandardMaterial color="#f1f5f9" metalness={1} roughness={0.075} envMap={reflection} envMapIntensity={1.3} />
+      <meshStandardMaterial color="#f1f5f9" metalness={1} roughness={0.05} envMap={reflection} envMapIntensity={1.1} />
     </mesh>
   );
   return (
@@ -48,7 +72,7 @@ export default function Bean({ onOpen, night }) {
         <meshStandardMaterial color="#928d80" roughness={0.6} />
       </mesh>
       {live ? (
-        <CubeCamera frames={1} resolution={128} position={[0, 0.74, 0]} envMap={reflectionSky}>
+        <CubeCamera frames={1} resolution={256} position={[0, 0.74, 0]} envMap={reflectionSky}>
           {chrome}
         </CubeCamera>
       ) : chrome(null)}

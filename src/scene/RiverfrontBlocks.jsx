@@ -11,6 +11,15 @@ import { finish } from "./finish.js";
 const STONE = ["#a49a81", "#8a6f62", "#8f9088", "#77827f", "#b3a78f", "#7f6157"];
 const SOLID = 0, PUNCHED = 1, PIERS = 2, RIBBON = 3, SHOPS = 4;
 
+// How each style frames its windows, as shares of one bay and one floor: the glass
+// half-width and half-height, then how far the piers and floor bands stand off the glass.
+// The camera sees the side walls at a steep angle, so deeper piers would hide the windows.
+const FRAMES = {
+  [PUNCHED]: [0.34, 0.35, 0.018, 0.022],
+  [PIERS]: [0.35, 0.43, 0.022, 0.014],
+  [RIBBON]: [0.46, 0.29, 0.01, 0.024],
+};
+
 const rules = {
   lot(s) {
     const base = 0.42;
@@ -34,11 +43,28 @@ const rules = {
   tier(s) {
     // Solid corner piers frame each run of windows.
     const p = 0.11, corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-    return [{ ...s, rule: "part" }, ...corners.map(([i, j]) => ({
-      ...s, rule: "part", look: SOLID, x: s.x + i * (s.w - p) / 2, z: s.z + j * (s.d - p) / 2, w: p + 0.035, d: p + 0.035,
+    return [{ ...s, rule: "part" }, { ...s, rule: "frame" }, ...corners.map(([i, j]) => ({
+      ...s, rule: "part", look: SOLID, x: s.x + i * (s.w - p) / 2, z: s.z + j * (s.d - p) / 2, w: p + 0.054, d: p + 0.054,
     }))];
   },
-  band: (s) => [{ ...s, rule: "part", look: SOLID, w: s.w + s.out, d: s.d + s.out }],
+  frame(s) {
+    // Real piers and floor bands, so the glass sits back in its openings. Each one runs
+    // straight through the building and frames both of the walls it reaches.
+    const [gw, gh, pierOut, bandOut] = FRAMES[s.look];
+    const count = (size, step) => Math.max(1, Math.floor(size / step + 0.5));
+    const lines = (n) => Array.from({ length: n + 1 }, (_, i) => i / n - 0.5);
+    const nx = count(s.w, s.bay), nz = count(s.d, s.bay), nf = count(s.h, s.floor);
+    const stone = { ...s, rule: "part", look: SOLID, trim: true };
+    return [
+      ...lines(nx).slice(1, -1).map((t) => ({ ...stone, x: s.x + t * s.w, w: (1 - 2 * gw) * s.w / nx, d: s.d + 2 * pierOut })),
+      ...lines(nz).slice(1, -1).map((t) => ({ ...stone, z: s.z + t * s.d, d: (1 - 2 * gw) * s.d / nz, w: s.w + 2 * pierOut })),
+      ...lines(nf).slice(1, -1).map((t) => {
+        const h = (1 - 2 * gh) * s.h / nf;
+        return { ...stone, y: s.y + (t + 0.5) * s.h - h / 2, h, w: s.w + 2 * bandOut, d: s.d + 2 * bandOut };
+      }),
+    ];
+  },
+  band: (s) => [{ ...s, rule: "part", look: SOLID, w: s.w + s.out + 0.03, d: s.d + s.out + 0.03 }],
   crown(s, random) {
     const roof = { ...s, rule: "part", look: SOLID, h: 0.16, w: s.w * 0.55, d: s.d * 0.5, x: s.x - s.w * 0.1 };
     if (random() < 0.55) return [roof, { ...s, rule: "tank", x: s.x + s.w * 0.28, z: s.z + s.d * 0.22 }];
@@ -75,7 +101,7 @@ const facade = () => finish(new THREE.MeshStandardMaterial({ roughness: 0.88 }),
     vec2 kCount = max(vec2(1.), floor(vec2(kWall.y / vLook.y, vSize.y / vLook.z) + .5));
     vec2 kUv = vec2(kWall.x / kWall.y + .5, vBox.y / vSize.y + .5) * kCount;
     vec2 kCell = fract(kUv), kId = floor(kUv), kAa = min(fwidth(kUv), vec2(.45));
-    vec2 kHalf = vLook.w < 1.5 ? vec2(.29, .33) : vLook.w < 2.5 ? vec2(.31, .43) : vLook.w < 3.5 ? vec2(.46, .27) : vec2(.42, .36);
+    vec2 kHalf = vLook.w < 1.5 ? vec2(.36, .37) : vLook.w < 2.5 ? vec2(.37, .45) : vLook.w < 3.5 ? vec2(.48, .31) : vec2(.42, .36);
     vec2 kIn = 1. - smoothstep(kHalf - kAa * .6, kHalf + kAa * .6, abs(kCell - .5));
     float kGlass = kIn.x * kIn.y * step(.5, vLook.w) * step(abs(vSide.y), .5);
     float kRoom = kHash(kId + floor(vLook.x) + vSide.xz * 7. + floor(kWorld.y * .01));
@@ -86,7 +112,11 @@ const facade = () => finish(new THREE.MeshStandardMaterial({ roughness: 0.88 }),
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .08, .1) * (.5 + .5 * kReveal), kGlass);`,
   roughnessmap_fragment: "roughnessFactor = mix(roughnessFactor - .15 * kGrain, .14, kGlass);",
   metalnessmap_fragment: "metalnessFactor = mix(0., .55, kGlass);",
-  normal_fragment_maps: "normal = kBump(normal, .004 * kGrain * (1. - kGlass) - .014 * kGlass);",
+  normal_fragment_maps: `
+    // Rounds the last few hundredths of every corner, so stone edges catch the light.
+    vec3 kEdge = smoothstep(vSize * .5 - min(vec3(.02), vSize * .3), vSize * .5, abs(vBox)) * (1. - abs(vSide));
+    normal = normalize((viewMatrix * vec4(normalize(vSide + sign(vBox) * kEdge * .75), 0.)).xyz);
+    normal = kBump(normal, .004 * kGrain * (1. - kGlass) - .014 * kGlass);`,
   emissivemap_fragment: `
     float kLit = vLook.w > 3.5 ? 1. : step(.36, kRoom);
     vec3 kLamp = mix(vec3(1., .42, .12), vec3(1., .68, .34), fract(kRoom * 7.3));
@@ -110,7 +140,7 @@ function build() {
   const m = new THREE.Matrix4(), c = new THREE.Color();
   parts.forEach((s, i) => {
     walls.setMatrixAt(i, m.makeScale(s.w, s.h, s.d).setPosition(s.x, s.y + s.h / 2, s.z));
-    walls.setColorAt(i, c.set(s.color).multiplyScalar(s.look === SOLID ? 1.12 : 1));
+    walls.setColorAt(i, c.set(s.color).multiplyScalar(s.look === SOLID && !s.trim ? 1.12 : 1));
   });
   tanks.forEach((s, i) => barrels.setMatrixAt(i, m.makeTranslation(s.x, s.y, s.z)));
   for (const mesh of [walls, barrels]) { mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); }
