@@ -4,6 +4,9 @@ import { beanPosition } from "./riverfront.js";
 import { useMemo } from "react";
 import * as THREE from "three";
 import Hotspot from "./Hotspot.jsx";
+import { ground } from "./finish.js";
+
+const point = (on) => (document.body.style.cursor = on ? "pointer" : "");
 
 // A miniature Cloud Gate: a squashed chrome blob with the arch ("omphalos") pressed
 // into its underside, sitting on a little granite plaza.
@@ -66,16 +69,21 @@ export default function Bean({ onOpen, night }) {
     </mesh>
   );
   return (
+    <>
+    {/* The plaza stays put while the Bean grows on hover, so it never reaches the tree. */}
+    <mesh receiveShadow material={ground("#a39d8f")} position={[beanPosition[0], beanPosition[1] + 0.055, beanPosition[2]]}
+      onClick={(e) => { e.stopPropagation(); point(false); onOpen(); }}
+      onPointerOver={(e) => { e.stopPropagation(); point(true); }}
+      onPointerOut={() => point(false)}>
+      <cylinderGeometry args={[1.61, 1.66, 0.12, 64]} />
+    </mesh>
     <Hotspot id="about" labelOffset={[0, 2.6, 0]} onOpen={onOpen} position={beanPosition}>
-      <mesh receiveShadow position={[0, 0.055, 0]}>
-        <cylinderGeometry args={[1.82, 1.88, 0.12, 48]} />
-        <meshStandardMaterial color="#928d80" roughness={0.6} />
-      </mesh>
       {live ? (
         <CubeCamera frames={1} resolution={256} position={[0, 0.74, 0]} envMap={reflectionSky}>
           {chrome}
         </CubeCamera>
       ) : chrome(null)}
     </Hotspot>
+    </>
   );
 }

@@ -189,7 +189,7 @@ export default function ChicagoProps({ paused, onAbout }) {
   return (
     <group>
       <Hancock position={[4.55, 0.1, -5.2]} />
-      <Flag position={[5.5, 0.13, 10.8]} draw={drawChicago} paused={paused} onOpen={onAbout} />
+      <Flag position={[5.78, 0.13, 11]} draw={drawChicago} paused={paused} onOpen={onAbout} />
       {/* Flying beside the city flag, a little lower. */}
       <Flag position={[6.6, 0.13, 11.5]} draw={drawBears} logo="./bears-logo.webp" scale={0.85} paused={paused} />
       <HotDogCart position={[-2.2, 0.16, -0.25]} />
