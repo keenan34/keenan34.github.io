@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import Glow from "./Glow.jsx";
-import { sky, mix } from "./timeOfDay.js";
+import Hancock from "./Hancock.jsx";
 
 // Small pieces that say "Chicago" at a glance: the Hancock Center, the city flag,
 // a Bears flag, a Vienna Beef hot dog cart and a Divvy bike dock.
@@ -29,73 +28,6 @@ function star6(g, cx, cy, r) {
   }
   g.closePath();
   g.fill();
-}
-
-// ---------- John Hancock Center: tapered, black, X-braced, two antennas ----------
-function Hancock({ position }) {
-  const h = 7.6;
-  const map = useMemo(
-    () =>
-      canvasTexture(64, 384, (g, w, H) => {
-        g.fillStyle = "#0e1015";
-        g.fillRect(0, 0, w, H);
-        let s = 11;
-        const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-        for (let y = 2; y < H; y += 6) {
-          for (let x = 3; x < w; x += 8) {
-            const v = rnd();
-            g.fillStyle = v > 0.55 ? "#e8b765" : "#1d222d";
-            g.fillRect(x, y, 4, 2);
-          }
-        }
-        // Five stacked X braces and the horizontal ties between them.
-        g.strokeStyle = "#9aa3b2";
-        g.lineWidth = 3;
-        const bay = H / 5;
-        for (let i = 0; i < 5; i++) {
-          const y0 = i * bay, y1 = y0 + bay;
-          g.beginPath();
-          g.moveTo(0, y0); g.lineTo(w, y1);
-          g.moveTo(w, y0); g.lineTo(0, y1);
-          g.moveTo(0, y0); g.lineTo(w, y0);
-          g.stroke();
-        }
-      }),
-    [],
-  );
-  map.wrapS = THREE.RepeatWrapping;
-  map.repeat.set(4, 1);
-  const facade = useRef();
-  useFrame(() => {
-    if (facade.current) facade.current.emissiveIntensity = mix(0.3, 1.25, sky.night);
-  });
-
-  return (
-    <group position={position}>
-      {/* A four-sided frustum: a cylinder with 4 segments, turned to square up. */}
-      <mesh position={[0, h / 2, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <cylinderGeometry args={[0.72, 1.15, h, 4, 1]} />
-        <meshStandardMaterial ref={facade} map={map} emissiveMap={map} emissive="#ffffff" emissiveIntensity={1.25} roughness={0.4} metalness={0.5} flatShading />
-      </mesh>
-      <mesh position={[0, h + 0.08, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <cylinderGeometry args={[0.74, 0.74, 0.16, 4, 1]} />
-        <meshStandardMaterial color="#0b0c10" />
-      </mesh>
-      {[[-0.25, 1.9], [0.25, 1.7]].map(([x, ah]) => (
-        <group key={x} position={[x, h + 0.16, 0]}>
-          <mesh position={[0, ah / 2, 0]}>
-            <cylinderGeometry args={[0.03, 0.05, ah, 8]} />
-            <meshStandardMaterial color="#e5e7eb" />
-          </mesh>
-          <mesh position={[0, ah + 0.03, 0]}>
-            <sphereGeometry args={[0.06, 10, 10]} />
-            <meshStandardMaterial color="#ef3340" emissive="#ef3340" emissiveIntensity={5} toneMapped={false} />
-          </mesh>
-          <Glow position={[0, ah + 0.03, 0]} color="#ff3b4a" size={0.7} />
-        </group>
-      ))}
-    </group>
-  );
 }
 
 // ---------- The Chicago flag on a pole ----------

@@ -1,6 +1,7 @@
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { carriageFinish } from "./carriageFinish.js";
 import { trackZ, trackYaw } from "./riverfront.js";
+import { TRACK_Y, buildTrack } from "./track.js";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -12,13 +13,7 @@ import Glow from "./Glow.jsx";
 // The elevated 'L': steel pillars and track over the street, with two stainless-steel cars
 // gliding back and forth. The car is the Projects landmark: it carries a CTA-style
 // "PROJECTS" destination sign and stops while it's hovered so it's easy to click.
-const STEEL = "#475569";
-const Y = 3.4;   // track height
-// Short chords follow the same centerline as the moving car.
-const railSegments = Array.from({ length: 14 }, (_, i) => {
-  const a = -7 + i, b = a + 1, dz = trackZ(b) - trackZ(a);
-  return { x: a + 0.5, z: (trackZ(a) + trackZ(b)) / 2, yaw: -Math.atan2(dz, 1), length: Math.hypot(1, dz) };
-});
+const Y = TRACK_Y;
 function alignCar(car, x) {
   car.position.set(x, Y + 0.2, trackZ(x));
   car.rotation.y = trackYaw(x);
@@ -152,6 +147,7 @@ function trainAt(time) {
 // `docked` (Projects is open): the car brakes into Wellington from wherever it is and
 // waits there. When Projects closes, the loop resumes from the end of the station stop.
 export default function LTrain({ paused, docked, onOpen }) {
+  const track = useMemo(buildTrack, []);
   const car = useRef();
   const trailer = useRef();
   const moveTrain = (x) => {
@@ -194,31 +190,7 @@ export default function LTrain({ paused, docked, onOpen }) {
 
   return (
     <group>
-      {[-6.6, -3.4, -0.2, 3, 5.6, 6.9].map((x) => (
-        <group key={x} position={[x, 0, trackZ(x)]} rotation-y={trackYaw(x)}>
-          {[-0.45, 0.45].map((z) => (
-            <mesh key={z} position={[0, Y / 2, z]}>
-              <boxGeometry args={[0.18, Y, 0.18]} />
-              <meshStandardMaterial color={STEEL} metalness={0.5} roughness={0.6} />
-            </mesh>
-          ))}
-          {[-1,1].map(side => <mesh key={side} position={[0,Y-0.5,side*0.26]} rotation-x={side*0.64}>
-            <boxGeometry args={[0.13,0.8,0.1]} /><meshStandardMaterial color={STEEL} metalness={0.4} />
-          </mesh>)}
-          <mesh position={[0, Y - 0.15, 0]}>
-            <boxGeometry args={[0.24, 0.2, 1.2]} />
-            <meshStandardMaterial color={STEEL} metalness={0.5} roughness={0.6} />
-          </mesh>
-        </group>
-      ))}
-      {railSegments.map(({x,z,yaw,length}) => (
-        <group key={x} position={[x,Y,z]} rotation-y={yaw}>
-          <mesh castShadow><boxGeometry args={[length+0.04,0.22,1.24]} /><meshStandardMaterial color="#56433b" roughness={0.72} /></mesh>
-          {[-0.41,0.41].map(offset => <mesh key={offset} position={[0,0.15,offset]}>
-            <boxGeometry args={[length+0.04,0.08,0.075]} /><meshStandardMaterial color="#a7a099" metalness={0.65} roughness={0.4} />
-          </mesh>)}
-        </group>
-      ))}
+      <primitive object={track} />
       <group position-z={trackZ(STATION_X)}><Station y={Y} onOpen={onOpen} /></group>
       <group ref={trailer} position={[STATION_X-2.7,Y+0.2,trackZ(STATION_X-2.7)]}
         onClick={e => { e.stopPropagation(); onOpen(); }}

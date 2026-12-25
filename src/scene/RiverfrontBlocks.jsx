@@ -3,6 +3,7 @@ import * as THREE from "three";
 import RiverwalkTrees from "./RiverwalkTrees.jsx";
 import { blocks } from "./riverfront.js";
 import { finish } from "./finish.js";
+import { buildShopfronts } from "./shopfronts.js";
 
 // The side-street buildings come from a small shape grammar. Every lot starts as one box,
 // and rules keep splitting it (lot → base + shaft, shaft → tier + setback, top → crown)
@@ -144,10 +145,10 @@ function build() {
   });
   tanks.forEach((s, i) => barrels.setMatrixAt(i, m.makeTranslation(s.x, s.y, s.z)));
   for (const mesh of [walls, barrels]) { mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); }
-  return [walls, barrels];
+  return [walls, barrels, buildShopfronts(STONE)];
 }
 
 export default function RiverfrontBlocks() {
-  const [walls, tanks] = useMemo(build, []);
-  return <><primitive object={walls} /><primitive object={tanks} /><RiverwalkTrees /></>;
+  const [walls, tanks, shops] = useMemo(build, []);
+  return <><primitive object={walls} /><primitive object={tanks} /><primitive object={shops} /><RiverwalkTrees /></>;
 }
