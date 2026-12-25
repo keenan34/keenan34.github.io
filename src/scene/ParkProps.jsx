@@ -1,12 +1,10 @@
 import { useMemo } from "react";
 import CrownFountain from "./CrownFountain.jsx";
-import WaterTower from "./WaterTower.jsx";
 import { farBank, nearBank, ribbon } from "./riverfront.js";
 import { ground } from "./finish.js";
 
-// Millennium Park and Michigan Avenue details that fill the block's open ground:
-// the Crown Fountain lawn on the front plaza, the Water Tower in the back corner,
-// and green verges along the river.
+// Millennium Park details that fill the block's open ground: the Crown Fountain lawn on
+// the front plaza and green verges along the river.
 const GRASS = "#3b5a35";
 
 function Strip({ start, end, inner, outer, y, color }) {
@@ -37,6 +35,5 @@ export default function ParkProps() {
     <Bench position={[-6.4, 0.15, 11.8]} />
     <Bench position={[-0.9, 0.15, 11.8]} />
     <Bench position={[-6.6, 0.15, 8.6]} yaw={Math.PI} />
-    <WaterTower position={[7.0, 0.1, -7.1]} />
   </group>;
 }

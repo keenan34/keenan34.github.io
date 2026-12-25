@@ -85,16 +85,6 @@ export function structure() {
     onWall: (origin, wall, u, y, out, w, h, d, info) =>
       block(origin.clone().addScaledVector(right(wall), u).addScaledVector(wall, out).setY(origin.y + y),
         [right(wall).multiplyScalar(w / 2), V(0, h / 2, 0), wall.clone().multiplyScalar(d / 2)], info),
-    // An eight-sided post, turned so that flat sides face the four walls.
-    prism(x, y, z, bottom, top, h, info) {
-      const ring = (r, up) => Array.from({ length: 8 }, (_, k) => V(x + r * Math.sin((k - 0.5) * Math.PI / 4), up, z + r * Math.cos((k - 0.5) * Math.PI / 4)));
-      const a = ring(bottom, y), b = ring(top, y + h);
-      for (let k = 0; k < 8; k++) {
-        const m = (k + 1) % 8;
-        face([a[k], a[m], b[m], b[k]], V(a[k].x + a[m].x - 2 * x, 0, a[k].z + a[m].z - 2 * z), info);
-      }
-      for (const cap of [[0, 1, 2, 3], [0, 3, 4, 7], [4, 5, 6, 7]]) face(cap.map((k) => b[k]), UP, info);
-    },
     // A straight member between two points, lying against a surface that faces `out`.
     beam(p, q, out, width, depth, info) {
       const along = q.clone().sub(p), side = along.clone().cross(out).normalize();

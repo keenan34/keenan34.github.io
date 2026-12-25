@@ -189,9 +189,9 @@ export default function ChicagoProps({ paused, onAbout }) {
   return (
     <group>
       <Hancock position={[4.55, 0.1, -5.2]} />
-      <Flag position={[5.78, 0.13, 11]} draw={drawChicago} paused={paused} onOpen={onAbout} />
-      {/* Flying beside the city flag, a little lower. */}
-      <Flag position={[6.6, 0.13, 11.5]} draw={drawBears} logo="./bears-logo.webp" scale={0.85} paused={paused} />
+      <Flag position={[6.1, 0.13, 10.9]} draw={drawChicago} paused={paused} onOpen={onAbout} />
+      {/* Over the lawn, a little lower than the city flag. */}
+      <Flag position={[-7.3, 0.14, 9.9]} draw={drawBears} logo="./bears-logo.webp" scale={0.85} paused={paused} />
       <HotDogCart position={[-2.2, 0.16, -0.25]} />
       <DivvyDock position={[2.1, 0.13, 8.5]} />
     </group>

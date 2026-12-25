@@ -5,7 +5,7 @@ import { phaseWeights } from "./timeOfDay.js";
 
 // Sunlight caught in the air between the towers. Each shaft is one soft strip that lies
 // along the sun's direction and turns to face the camera; buildings in front hide it.
-// Strongest at dusk, faint by day, gone at night.
+// Only around dusk: against the clear daytime sky the strips would read as smudges.
 const SHAFTS = [[2.1, -1.2, 0.5], [5.2, 1.4, 0.8], [0.6, 3.4, 0.35], [6.4, 5.8, 0.55], [2.6, 7.2, 0.9], [-1.4, 9.6, 0.4]];
 
 const GOLD = new THREE.Color("#ffd9a0");
@@ -34,7 +34,7 @@ const fragmentShader = `
 
 export default function SunShafts({ night, sunPos, color, paused }) {
   const w = phaseWeights(night);
-  const strength = 0.09 * w.day + 0.26 * w.dusk;
+  const strength = 0.26 * w.dusk;
   const mesh = useRef();
   const [geometry, uniforms] = useMemo(() => {
     const plane = new THREE.PlaneGeometry(2, 1);

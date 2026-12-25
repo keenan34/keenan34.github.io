@@ -10,7 +10,7 @@ const finePointer = matchMedia("(pointer: fine)").matches;
 
 // Zenith, horizon and sun-glow colors for each look.
 const PALETTE = {
-  day:   ["#8ea5b8", "#dfe2da", "#fff1d6"],
+  day:   ["#6b9ac4", "#a9c3d6", "#ffe9c8"],
   dusk:  ["#17243a", "#c97a5a", "#ff8a4a"],
   night: ["#040a15", "#1a2534", "#4a3a3c"],
 };

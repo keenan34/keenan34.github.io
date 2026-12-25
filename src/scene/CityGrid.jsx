@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sky } from "./timeOfDay.js";
@@ -141,7 +141,8 @@ const fragmentShader = /* glsl */ `
     // A hair of dither so the dark gradients don't band.
     col += (hash2(gl_FragCoord.xy) - 0.5) / 255.0;
 
-    float alpha = smoothstep(64.0, 22.0, r) * 0.96;
+    // By day the block floats in clear sky; the city comes up with its lights.
+    float alpha = smoothstep(64.0, 22.0, r) * 0.96 * smoothstep(0.08, 0.45, uNight);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -163,7 +164,9 @@ export default function CityGrid({ paused }) {
     [],
   );
 
+  const ground = useRef();
   useFrame((_, dt) => {
+    ground.current.visible = sky.night > 0.08;
     if (!paused) material.uniforms.uTime.value += dt;
     const n = sky.night;
     material.uniforms.uNight.value = n;
@@ -173,7 +176,7 @@ export default function CityGrid({ paused }) {
   });
 
   return (
-    <mesh position={[0, -9, 0]} rotation={[-Math.PI / 2, 0, 0]} material={material}>
+    <mesh ref={ground} position={[0, -9, 0]} rotation={[-Math.PI / 2, 0, 0]} material={material}>
       <planeGeometry args={[200, 200]} />
     </mesh>
   );

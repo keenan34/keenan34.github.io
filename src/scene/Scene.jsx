@@ -22,10 +22,12 @@ import * as THREE from "three";
 
 // Light rigs for the three looks; the scene blends day → dusk → night.
 const RIGS = {
-  day:   { sky: "#e3eaf3", ground: "#70757e", hemi: 1.45, amb: 0.3, sun: "#fff1dc", sunI: 4.4, sunPos: [-10, 16, 8], rim: "#d6e6ff", rimI: 0.6 },
+  day:   { sky: "#f3f0ea", ground: "#8a8278", hemi: 1.45, amb: 0.3, sun: "#fff1dc", sunI: 4.4, sunPos: [-10, 16, 8], rim: "#f0efea", rimI: 0.6 },
   dusk:  { sky: "#8a9db9", ground: "#3c2232", hemi: 1.05, amb: 0.2, sun: "#ff8a4a", sunI: 4.6, sunPos: [-16, 6, 6],  rim: "#a5c8da", rimI: 0.9 },
   night: { sky: "#6b7bb5", ground: "#2a1830", hemi: 0.48, amb: 0.09, sun: "#ff9a5a", sunI: 1.0, sunPos: [-14, 10, 6], rim: "#9fc8dc", rimI: 0.8 },
 };
+// Daytime reflections and shade are neutral; the cool tint fades in by dusk.
+const cool = (day, dusk, night) => "#" + new THREE.Color(day).lerp(new THREE.Color(dusk), Math.min(1, night * 2)).getHexString();
 const c = new THREE.Color();
 function rig(night) {
   const [a, b, t] = night < 0.5 ? [RIGS.day, RIGS.dusk, night * 2] : [RIGS.dusk, RIGS.night, (night - 0.5) * 2];
@@ -168,9 +170,9 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
 
       {/* Reflections for the chrome Bean, built from light panels so nothing is fetched. */}
       <Environment resolution={128} environmentIntensity={0.7 - night * 0.52}>
-        <color attach="background" args={["#3a4a78"]} />
+        <color attach="background" args={[cool("#54514d", "#3a4a78", night)]} />
         <Lightformer form="rect" intensity={3} color="#ffcb86" position={[-6, -1, 5]} scale={[12, 1.4, 1]} />
-        <Lightformer form="rect" intensity={2.4} color="#a8cbd9" position={[6, 3, -5]} scale={[12, 5, 1]} />
+        <Lightformer form="rect" intensity={2.4} color={cool("#d2d2cd", "#a8cbd9", night)} position={[6, 3, -5]} scale={[12, 5, 1]} />
         <Lightformer form="rect" intensity={4} color="#ffffff" position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
         <Lightformer form="ring" intensity={3} color="#fde68a" position={[5, 1, 5]} scale={3} />
       </Environment>
@@ -194,7 +196,7 @@ export default function Scene({ view, onOpen, onClose, paused, onReveal, onArriv
 
     </Canvas>
     {/* Lens falloff: the corners dim a little so the block holds the eye. */}
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 95% at 50% 48%, transparent 55%, rgb(4 8 16 / .34) 100%)" }} />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(120% 95% at 50% 48%, transparent 55%, rgb(4 8 16 / ${0.1 + 0.24 * Math.min(1, night * 2)}) 100%)` }} />
     </div>
   );
 }

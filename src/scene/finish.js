@@ -36,7 +36,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
 export const AREA = [-8.3, -8.6, 16.6, 21.2];
 const boxes = [
   ...blocks.map(([x, z, w, d]) => [x, z, w / 2, d / 2]),
-  [-1.6, -3.4, 1.75, 1.75], [4.55, -5.2, 0.8, 0.8], [7, -7.1, 0.7, 0.7],
+  [-1.6, -3.4, 1.75, 1.75], [4.55, -5.2, 0.8, 0.8],
   [-5.05, 10.9, 0.18, 0.3], [-2.15, 10.9, 0.18, 0.3],
   [beanPosition[0], beanPosition[2], 1.1, 0.6],
 ];
@@ -137,3 +137,25 @@ export function ground(color, kind = "stone") {
       reflectedLight.directDiffuse *= mix(1., kb.r, .45);`,
   }));
 }
+
+// ---------- Soil ----------
+// The cut side of the block: topsoil, clay, a sandy seam and gray subsoil, with rocks.
+let soilMaterial;
+export const soil = () => (soilMaterial ??= finish(new THREE.MeshStandardMaterial({ roughness: 1 }), "soil", {
+  map_fragment: `
+    vec2 kp = vec2(kWorld.x - kWorld.z, kWorld.y);
+    float kGrain = kNoise(kp * 19.), kSoft = kNoise(kp * vec2(2.6, 3.4));
+    float kDeep = -.66 - kp.y + .42 * (kNoise(kp * vec2(.55, .8)) - .5) + .12 * (kSoft - .5);
+    vec3 kEarth = mix(vec3(.034, .019, .012), vec3(.125, .062, .032), smoothstep(.26, .36, kDeep));
+    kEarth = mix(kEarth, vec3(.25, .15, .075), smoothstep(.84, .9, kDeep));
+    kEarth = mix(kEarth, vec3(.085, .042, .024), smoothstep(1.0, 1.06, kDeep));
+    kEarth = mix(kEarth, vec3(.07, .055, .045), smoothstep(1.5, 1.6, kDeep));
+    kEarth *= .72 + .36 * kGrain + .24 * kSoft;
+    // One rock at most in each cell, kept clear of the cell's edges.
+    vec2 kq = kp * vec2(2.1, 2.7), kc = floor(kq), kd = fract(kq) - .5 - .34 * (vec2(kHash(kc), kHash(kc + 17.)) - .5);
+    float kSize = .09 + .16 * kHash(kc + 41.), kDist = length(kd * vec2(1., 1.25)) + .05 * (kSoft - .5), kPx = fwidth(kq.x);
+    float kRock = (1. - smoothstep(kSize - kPx, kSize + kPx, kDist)) * step(.62, kHash(kc + 5.)) * smoothstep(.2, .3, kDeep);
+    kEarth = mix(kEarth, mix(vec3(.14, .125, .11), vec3(.27, .24, .2), kHash(kc + 29.)) * (.8 + .3 * kGrain), kRock);
+    diffuseColor.rgb = kEarth;`,
+  normal_fragment_maps: "normal = kBump(normal, .006 * kGrain + .03 * kRock * (1. - kDist / kSize));",
+}));

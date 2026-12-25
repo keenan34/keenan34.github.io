@@ -28,6 +28,7 @@ function softDot() {
   return new THREE.CanvasTexture(c);
 }
 
+const DAY_RAIN = new THREE.Color("#4f6880");
 const rand = (a, b) => a + Math.random() * (b - a);
 
 function Snow({ paused }) {
@@ -53,7 +54,8 @@ function Snow({ paused }) {
   useFrame((_, dt) => {
     const night = sky.night;
     material.blending = night > 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending;
-    material.opacity = 0.5 + night * 0.35;
+    // Against a bright sky the flakes need more body; dusk and night keep the softer look.
+    material.opacity = 0.5 + night * 0.35 + 0.45 * Math.max(0, 1 - night * 2);
     material.color.set(night > 0.5 ? "#ffe9cc" : "#ffffff");
     if (paused) return;
     t.current += dt;
@@ -88,8 +90,9 @@ function Rain({ paused }) {
   useFrame((_, dt) => {
     const night = sky.night;
     material.blending = night > 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending;
-    material.opacity = 0.16 + night * 0.12;
-    material.color.set(night > 0.5 ? "#ffd9b0" : "#c9d6ee");
+    const day = Math.max(0, 1 - night * 2);
+    material.opacity = 0.16 + night * 0.12 + 0.2 * day;
+    material.color.set(night > 0.5 ? "#ffd9b0" : "#c9d6ee").lerp(DAY_RAIN, day);
     if (paused) return;
     const p = geometry.attributes.position.array;
     for (let i = 0; i < N; i++) {

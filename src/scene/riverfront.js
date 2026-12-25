@@ -44,7 +44,9 @@ export const blocks = [
 
 export const treeSites = [
   ...[-7,-5.9,-3.6,2.2,4.4,6.6,7.5].map((x) => [x, farBank(x) - 0.55]),
-  ...[-1.9,0,1.3,5.8,7.3].map((x) => [x, nearBank(x) + 0.65]),
+  ...[-1.9,0,1.3].map((x) => [x, nearBank(x) + 0.65]),
+  [-5.4, 8.3],   // on the lawn, so the Bean stays in the clear
+  [7.3, nearBank(7.3) + 0.65],
 ];
 
 // Paper lanterns hang on wires strung from lamp post to lamp post along both banks.

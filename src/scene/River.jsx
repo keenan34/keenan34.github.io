@@ -89,9 +89,6 @@ const fragmentShader = `
       float ripple = smoothstep(-.2,1.1,wave);
       water += vec3(1.0,.65,.26) * shaft * ripple * (.04 + 2.3 * night);
     }
-    // White water where it wells in under the lock.
-    float foam = smoothstep(7.2, 7.9, p.x);
-    water = mix(water, vec3(.85,.92,.9) * (1. - .45 * night), foam * smoothstep(-.3, 1.2, wave) * .7);
     gl_FragColor = vec4(water, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
