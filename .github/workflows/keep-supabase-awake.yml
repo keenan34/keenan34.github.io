@@ -1,10 +1,11 @@
 name: Keep Supabase awake
 
-# Supabase pauses free projects after 7 days without activity, which would break
-# the referral links. A small query every 3 days keeps the project active.
+# Supabase pauses free projects with low activity over 7 days, which breaks the
+# referral links. Its docs say a few database requests each day is typically
+# enough; one every 3 days was not. This sends 3 requests, 4 times a day.
 on:
   schedule:
-    - cron: "17 14 */3 * *"
+    - cron: "17 2,8,14,20 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -22,6 +23,10 @@ jobs:
           KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         # A made-up code returns an empty list, so nothing private is read.
         run: |
-          curl --fail --silent --show-error --max-time 30 -X POST "$URL/rest/v1/rpc/get_shared_jobs" \
-            -H "apikey: $KEY" -H "Content-Type: application/json" \
-            -d '{"slug":"keepalive0000000"}'
+          for i in 1 2 3; do
+            curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 10 --retry-all-errors \
+              -X POST "$URL/rest/v1/rpc/get_shared_jobs" \
+              -H "apikey: $KEY" -H "Content-Type: application/json" \
+              -d '{"slug":"keepalive0000000"}'
+            sleep 5
+          done
