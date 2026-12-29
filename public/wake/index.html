@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Wake PC</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 1rem/1.5 system-ui, sans-serif; background: Canvas; color: CanvasText; }
+  main { width: min(20rem, 100% - 3rem); }
+  h1 { font-size: 1.5rem; margin: 0 0 1.5rem; }
+  label { display: block; margin-bottom: .375rem; }
+  input, button { box-sizing: border-box; width: 100%; min-height: 3rem; font: inherit; border-radius: .5rem; }
+  input { padding: 0 .75rem; border: 1px solid GrayText; background: Field; color: FieldText; }
+  button { margin-top: 1rem; border: 0; font-weight: 600; background: #1d5c3a; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  :focus-visible { outline: 3px solid #3b9b68; outline-offset: 2px; }
+  #status { min-height: 3rem; margin: 1rem 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wake PC</h1>
+  <form id="form">
+    <input type="text" name="username" value="wake" autocomplete="username" hidden>
+    <label for="pass">Passphrase</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <button id="go">Wake</button>
+  </form>
+  <p id="status" role="status"></p>
+</main>
+<script>
+  const API = "https://wake-pc.wake-pc.workers.dev"; // set at deploy
+  const $ = (id) => document.getElementById(id);
+  const say = (t) => { $("status").textContent = t; };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("go").disabled = true;
+    say("Checking…");
+    try {
+      const res = await fetch(API + "/api/wake", { method: "POST", body: JSON.stringify({ passphrase: $("pass").value }) });
+      const data = await res.json();
+      if (!res.ok) { say(data.error); return; }
+      say("Waiting for the board at home…");
+      for (;;) {
+        await sleep(2000);
+        const r = await fetch(API + "/api/status?id=" + data.id);
+        if (!r.ok) { say("Lost track of the request. Try again."); return; }
+        const s = await r.json();
+        if (s.state === "sent") { say("Wake signal sent. The PC should be starting."); return; }
+        if (s.state === "expired") { say("The board didn't respond. Check its power and Wi-Fi."); return; }
+        if (!s.boardOnline) say("The board looks offline. Still trying…");
+      }
+    } catch {
+      say("Couldn't reach the wake service. Check your connection.");
+    } finally {
+      $("go").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
