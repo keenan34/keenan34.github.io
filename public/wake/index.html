@@ -2,65 +2,243 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#27407a">
 <title>Wake PC</title>
+<link rel="preload" href="/wake/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  :root { color-scheme: light dark; }
-  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font: 1rem/1.5 system-ui, sans-serif; background: Canvas; color: CanvasText; }
-  main { width: min(20rem, 100% - 3rem); }
-  h1 { font-size: 1.5rem; margin: 0 0 1.5rem; }
-  label { display: block; margin-bottom: .375rem; }
-  input, button { box-sizing: border-box; width: 100%; min-height: 3rem; font: inherit; border-radius: .5rem; }
-  input { padding: 0 .75rem; border: 1px solid GrayText; background: Field; color: FieldText; }
-  button { margin-top: 1rem; border: 0; font-weight: 600; background: #1d5c3a; color: #fff; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: default; }
-  :focus-visible { outline: 3px solid #3b9b68; outline-offset: 2px; }
-  #status { min-height: 3rem; margin: 1rem 0 0; }
+  @font-face { font-family: Gabarito; src: url("/wake/gabarito.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+  @property --sky { syntax: "<color>"; inherits: true; initial-value: #27407a; }
+  @property --land { syntax: "<color>"; inherits: true; initial-value: #131f42; }
+  @property --sun { syntax: "<color>"; inherits: true; initial-value: #ffb03a; }
+
+  /* The screen is the status: night is off, sunrise is waking, day is on, fog is unknown. */
+  :root { --sky: #27407a; --land: #131f42; --sun: #ff9a4d; --rise: 0; --moon: 1; --soft: #b9c6ea; --press: #ffc24b; --ink: #1b1a2e;
+    --ease: cubic-bezier(.16, 1, .3, 1); color-scheme: dark; transition: --sky 1.4s var(--ease), --land 1.4s var(--ease), --sun 1.4s var(--ease); }
+  [data-view="asking"] { --sky: #a5527e; --land: #3a1c43; --rise: .28; --moon: 0; --soft: #e6c3dc; }
+  [data-view="starting"] { --sky: #f0806a; --land: #4a2140; --sun: #ffd15c; --rise: .6; --moon: 0; --soft: #efc6cf; }
+  [data-view="on"] { --sky: #86cdf2; --land: #17503f; --sun: #ffd23f; --moon: 0; --soft: #bfe0cf; }
+  [data-view="unknown"], [data-view="loading"] { --sky: #8792a3; --land: #333c4a; --moon: 0; --soft: #cbd3de; }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: minmax(12rem, 1fr) auto; background: var(--land); color: #fff;
+    font: 400 1.0625rem/1.45 Gabarito, system-ui, sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+  ::selection { background: var(--sun); color: var(--ink); }
+
+  .sky { position: relative; container-type: size; overflow: hidden; background: var(--sky); --d: min(46vw, 34dvh, 19rem); }
+  .sun, .moon { position: absolute; left: 50%; width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); }
+  .sun { top: 100%; border-radius: 50%; background: var(--sun); transform: translateY(calc(var(--d) * -1 * var(--rise))); transition: transform 1.6s var(--ease); }
+  [data-view="on"] .sun { transform: translateY(calc(-50cqh - var(--d) / 2)); }
+  .cloud { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * 1.15); fill: #e4e8ee; opacity: 0; transform: translate(-50%, -50%); transition: opacity .6s; }
+  [data-view="unknown"] .cloud { opacity: 1; }
+  .moon { top: calc(50% - var(--d) * .36); width: calc(var(--d) * .72); height: calc(var(--d) * .72); margin-left: calc(var(--d) * -.36);
+    fill: #f3ecd2; opacity: var(--moon); transform: translateY(calc((1 - var(--moon)) * -40%)); transition: transform 1.2s var(--ease), opacity .6s; }
+
+  .land { padding: 2rem max(1.5rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left)); }
+  .inner { width: min(100%, 26rem); margin: 0 auto; }
+  h1 { margin: 0; font-size: 3rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+  .detail { margin: .625rem 0 0; min-height: 2.9em; color: var(--soft); text-wrap: pretty; }
+
+  .actions, form { margin-top: 1.25rem; }
+  label { display: block; margin-bottom: .5rem; font-weight: 500; }
+  input { width: 100%; min-height: 3.5rem; padding: 0 1rem; font: inherit; color: #fff; caret-color: var(--press); background: #0b1430; border: 1.5px solid #7488c4; border-radius: .875rem; }
+  input[aria-invalid="true"] { border-color: #ff9d8a; }
+  .error { margin: .5rem 0 0; color: #ffb9aa; }
+  button { font: inherit; cursor: pointer; border: 0; }
+  .main { width: 100%; min-height: 3.75rem; border-radius: .875rem; background: var(--press); color: var(--ink); font-size: 1.25rem; font-weight: 700; transition: background .15s, transform .15s; }
+  form .main { margin-top: .875rem; }
+  .main:hover { background: #ffd27a; }
+  .main:active { transform: scale(.98); }
+  .main:disabled { opacity: .65; cursor: default; transform: none; }
+  .quiet { min-height: 2.75rem; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+  .quiet:hover { color: #fff; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: .5rem; }
+  input:focus-visible, .main:focus-visible { border-radius: .875rem; }
+  footer { display: flex; justify-content: space-between; gap: 1rem; margin-top: .75rem; }
+  #out { margin-left: auto; }
+
+  @media (min-width: 56rem) {
+    .land { padding-block: 3rem; }
+    .inner { width: min(100%, 58rem); display: grid; grid-template-columns: 1fr 22rem; column-gap: 4rem; align-items: start; }
+    h1 { font-size: 4rem; }
+    .detail { max-width: 26rem; }
+    .actions, form { margin-top: 0; }
+  }
+  @media (max-height: 30rem) { body { grid-template-rows: minmax(6rem, 1fr) auto; } .land { padding-top: 1.25rem; } }
+  @media (prefers-reduced-motion: reduce) { :root, .sun, .moon, .cloud, .main { transition: none; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Wake PC</h1>
-  <form id="form">
-    <input type="text" name="username" value="wake" autocomplete="username" hidden>
-    <label for="pass">Passphrase</label>
-    <input id="pass" type="password" autocomplete="current-password" required>
-    <button id="go">Wake</button>
-  </form>
-  <p id="status" role="status"></p>
+<div class="sky" aria-hidden="true">
+  <svg class="moon" viewBox="0 0 100 100"><path d="M62 4A47 47 0 1 0 96 62 38 38 0 0 1 62 4Z"/></svg>
+  <svg class="cloud" viewBox="0 0 120 70"><path d="M28 70a24 24 0 0 1-3-47.8A34 34 0 0 1 89 26a22.500 22.500 0 0 1 5 44Z"/></svg>
+  <div class="sun"></div>
+</div>
+<main class="land">
+  <div class="inner">
+    <div role="status">
+      <h1 id="title">Checking</h1>
+      <p class="detail" id="detail">Asking the board at home about your PC.</p>
+    </div>
+    <form id="form" hidden>
+      <input type="text" name="username" value="wake" autocomplete="username" hidden>
+      <label for="pass">Passphrase</label>
+      <input id="pass" type="password" autocomplete="current-password" aria-describedby="error" required>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button class="main" id="signin">Sign in</button>
+    </form>
+    <div class="actions" id="actions" hidden>
+      <button class="main" id="wake" type="button">Wake PC</button>
+      <footer>
+        <button class="quiet" id="again" type="button">Send wake signal anyway</button>
+        <button class="quiet" id="out" type="button">Sign out</button>
+      </footer>
+    </div>
+  </div>
 </main>
 <script>
-  const API = "https://wake-pc.wake-pc.workers.dev"; // set at deploy
+  const API = "https://wake-pc.wake-pc.workers.dev";
+  const KEY = "wake-session";
+  const GIVE_UP = 3 * 60_000;    // how long a sent signal gets to bring the PC up
+  const MENTION = 15 * 60_000;   // how long a failed try is still worth mentioning
+  const SKY = { off: "#27407a", locked: "#27407a", asking: "#a5527e", starting: "#f0806a", on: "#86cdf2", unknown: "#8792a3", loading: "#8792a3" };
+
   const $ = (id) => document.getElementById(id);
-  const say = (t) => { $("status").textContent = t; };
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const store = {
+    get() { try { return localStorage.getItem(KEY); } catch { return null; } },
+    set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* private mode: lasts until the tab closes */ } },
+  };
+  let token = store.get(), timer, turn = 0, sending = false;
+
+  const set = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; }; // don't re-announce the same thing
+  function show(view, title, detail) {
+    document.documentElement.dataset.view = view;
+    document.querySelector("meta[name=theme-color]").content = SKY[view];
+    set("title", title);
+    set("detail", detail);
+    document.title = view === "locked" ? "Wake PC" : title;
+    $("form").hidden = view !== "locked";
+    $("actions").hidden = view === "locked" || view === "loading";
+    const waking = view === "asking" || view === "starting";
+    $("wake").hidden = view === "on";
+    $("wake").disabled = waking || sending;
+    set("wake", waking ? "Waking…" : "Wake PC");
+    $("again").hidden = view !== "on";
+  }
+
+  function when(t, now) {
+    const d = new Date(Date.now() - (now - t)), today = new Date();
+    const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (d.toDateString() === today.toDateString()) return time;
+    return `${d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}, ${time}`;
+  }
+
+  // Returns true while a wake is in progress.
+  function render(s) {
+    const r = s.request, age = r ? s.now - r.at : Infinity;
+    const settled = !r || (s.since && s.since > r.at);   // the PC has changed state since that request
+    const since = s.since ? `Since ${when(s.since, s.now)}.` : "";
+
+    if (s.pc === "on") {
+      show("on", "Your PC is on", r?.state === "pending" ? "Sending another wake signal." : since);
+      return r?.state === "pending";
+    }
+    if (!settled && r.state === "pending") {
+      show("asking", "Waking your PC", s.board.online ? "Passing it to the board at home." : "The board at home looks offline. Still trying.");
+      return true;
+    }
+    if (!settled && r.state === "sent" && age < GIVE_UP) {
+      show("starting", "Waking your PC", s.pc === "off" ? "Signal sent. Waiting for it to start up." : "Signal sent. Waiting to hear if it started.");
+      return true;
+    }
+    if (s.pc === "unknown") {
+      show("unknown", "Can't tell if it's on", s.board.online ? "The board at home is still looking for your PC."
+        : `The board at home is offline${s.board.lastSeen ? `, last heard from ${when(s.board.lastSeen, s.now)}` : ""}. Check its power and Wi-Fi.`);
+      return false;
+    }
+    const failed = !settled && age < MENTION;
+    show("off", "Your PC is off", !failed ? since
+      : r.state === "sent" ? `The signal went out at ${when(r.at, s.now)}, but the PC didn't start.`
+      : "The board at home didn't pick up the last try. Try again.");
+    return false;
+  }
+
+  function lock(message) {
+    token = null; store.set(null); clearTimeout(timer); turn++;
+    show("locked", "Wake PC", "Enter the passphrase once and this device stays signed in.");
+    $("error").hidden = !message;
+    $("error").textContent = message || "";
+    $("pass").removeAttribute("aria-invalid");
+  }
+
+  const call = (path, method = "GET") => fetch(API + path, { method, headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(10_000) });
+
+  async function refresh() {
+    clearTimeout(timer);
+    if (!token || document.hidden) return;
+    const mine = ++turn;
+    let busy = false;
+    try {
+      const res = await call("/api/state");
+      if (mine !== turn) return;
+      if (res.status === 401) return lock("This device was signed out. Enter the passphrase again.");
+      if (!res.ok) throw 0;
+      const s = await res.json();
+      if (mine !== turn) return;
+      busy = render(s);
+    } catch {
+      if (mine !== turn) return;
+      show("unknown", "Can't connect", "Couldn't reach the wake service. Check this device's connection.");
+    }
+    timer = setTimeout(refresh, busy ? 2000 : 5000);
+  }
+
+  async function wake() {
+    if (sending) return;
+    sending = true; clearTimeout(timer); turn++;
+    $("wake").disabled = $("again").disabled = true;
+    try {
+      const res = await call("/api/wake", "POST");
+      if (res.status === 401) return lock("This device was signed out. Enter the passphrase again.");
+      if (!res.ok) throw 0;
+      sending = false;
+      refresh();
+    } catch {
+      sending = false;
+      show("unknown", "Can't connect", "The wake request didn't go through. Try again.");
+      timer = setTimeout(refresh, 5000);
+    } finally {
+      sending = false;
+      $("again").disabled = false;
+    }
+  }
 
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    $("go").disabled = true;
-    say("Checking…");
+    const fail = (t) => { $("error").textContent = t; $("error").hidden = false; };
+    $("signin").disabled = true; $("signin").textContent = "Signing in…"; $("error").hidden = true;
     try {
-      const res = await fetch(API + "/api/wake", { method: "POST", body: JSON.stringify({ passphrase: $("pass").value }) });
+      const res = await fetch(API + "/api/login", { method: "POST", body: JSON.stringify({ passphrase: $("pass").value }), signal: AbortSignal.timeout(10_000) });
       const data = await res.json();
-      if (!res.ok) { say(data.error); return; }
-      say("Waiting for the board at home…");
-      for (;;) {
-        await sleep(2000);
-        const r = await fetch(API + "/api/status?id=" + data.id);
-        if (!r.ok) { say("Lost track of the request. Try again."); return; }
-        const s = await r.json();
-        if (s.state === "sent") { say("Wake signal sent. The PC should be starting."); return; }
-        if (s.state === "expired") { say("The board didn't respond. Check its power and Wi-Fi."); return; }
-        if (!s.boardOnline) say("The board looks offline. Still trying…");
-      }
+      if (!res.ok) { fail(data.error); $("pass").setAttribute("aria-invalid", "true"); $("pass").select(); return; }
+      token = data.token; store.set(token); $("pass").value = "";
+      show("loading", "Checking", "Asking the board at home about your PC.");
+      refresh();
     } catch {
-      say("Couldn't reach the wake service. Check your connection.");
+      fail("Couldn't reach the wake service. Check your connection.");
     } finally {
-      $("go").disabled = false;
+      $("signin").disabled = false; $("signin").textContent = "Sign in";
     }
   });
+  $("wake").addEventListener("click", wake);
+  $("again").addEventListener("click", wake);
+  $("out").addEventListener("click", () => lock());
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+  if (token) { show("loading", "Checking", "Asking the board at home about your PC."); refresh(); } else lock();
 </script>
 </body>
 </html>
